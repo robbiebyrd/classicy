@@ -663,7 +663,7 @@ describe("Platinum's pop-up window (Mac OS 8.5's Finder)", () => {
 	});
 
 	it("starts the bar of a window without a header below its handle", () => {
-		const selector = `${POPUP} > .classicyWindowContents:not(.classicyWindowContentsWithHeader) > .classicyScrollAreaBody:first-child > .classicyScrollBarVertical`;
+		const selector = `${POPUP} > .classicyWindowTitleBar + .classicyWindowContents > .classicyScrollAreaBody:first-child > .classicyScrollBarVertical`;
 		const bar = rule(selector);
 		const gap = bar["--window-popup-handle-gap"];
 		const padding = px(
@@ -695,7 +695,7 @@ describe("Platinum's pop-up window (Mac OS 8.5's Finder)", () => {
 
 	it("cuts the handle at the line of a small bar where there is no header", () => {
 		const cut = rule(
-			`${POPUP} > .classicyWindowContents:not(.classicyWindowContentsWithHeader) ~ .classicyWindowResizer[data-classicy-corner=top-right]`,
+			`${POPUP} > .classicyWindowTitleBar + .classicyWindowContents ~ .classicyWindowResizer[data-classicy-corner=top-right]`,
 		)["clip-path"];
 		expect(cut).toMatch(/^inset\(0 0 0 .*\)$/);
 		const cutBeside = (bar: number) =>

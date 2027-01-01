@@ -289,7 +289,10 @@ line for each, so read it before you rely on one:
 - **Small scroll bars** need the scheme's small bar and small thumb, both
   across and down. Without them there are none: a utility window gets
   Platinum's bars at 7 pixels, narrower than under Platinum itself, and
-  anything else that asks for small bars gets the scheme's normal ones.
+  anything else that asks for small bars gets the scheme's normal ones. A
+  window's small bars end where the scheme's grow box begins, or start under it
+  in a pop-up window, so it covers no arrow. A grow box that is larger than the
+  scheme's normal bars are thick still covers a part of their last arrows.
 - **A pair of arrows at each end of a scroll bar** needs the scheme's
   double-headed arrows. Without them, each of its single arrows is drawn at
   both ends. A converted look starts with one arrow at each end; the person

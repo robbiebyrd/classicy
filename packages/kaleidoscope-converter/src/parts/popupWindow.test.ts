@@ -464,6 +464,7 @@ describe("popupRules", () => {
 			height: "10px",
 			background: `${picture(4, 10)} 0 0 no-repeat`,
 			"image-rendering": "pixelated",
+			"clip-path": "none",
 		});
 		// The body ends at 37, and the picture at 36.
 		expect(rule(corner("right"))).toEqual({
@@ -475,6 +476,7 @@ describe("popupRules", () => {
 			height: "10px",
 			background: `${picture(27, 9)} 0 0 no-repeat`,
 			"image-rendering": "pixelated",
+			"clip-path": "none",
 		});
 		for (const each of ["left", "right"] as const)
 			expect(reader(rules.reset)(`${corner(each)}::before`)).toEqual({
@@ -482,6 +484,54 @@ describe("popupRules", () => {
 			});
 		// The one grow box of other windows is not this one's.
 		expect(rules.scheme).not.toMatch(/\.classicyWindowResizer(?!\[)/);
+	});
+
+	it("shows its corner pictures whole beside a small bar", () => {
+		// Platinum cuts its own handle to a small bar's width.
+		const { scheme } = rulesOf(modelOf(samples), {
+			active: tab,
+			inactive: null,
+		});
+		for (const each of ["left", "right"] as const)
+			expect(reader(scheme)(corner(each))).toMatchObject({
+				"clip-path": "none",
+			});
+	});
+
+	it("starts the bar under a right corner picture that reaches past Platinum's gap", () => {
+		const BAR_BELOW =
+			" > .classicyWindowTitleBar + .classicyWindowContents > .classicyScrollAreaBody:first-child > .classicyScrollBarVertical";
+		/** The right picture `down` from the content's top and in from its side. */
+		const gapWith = (down: number, height: number, inward = 1) => {
+			const right = 37 - inward;
+			const top = 28 + down;
+			const from = withAddedWindowType(
+				fixture,
+				"popup-window",
+				"document-window",
+				(type) => ({
+					...type,
+					parts: {
+						"part-0": { rect: [4, 28, 37, 54] },
+						"part-6": { rect: [right - 9, top, right, top + height] },
+					},
+				}),
+			);
+			const { scheme } = rulesOf(
+				modelOf(samples),
+				{ active: tab, inactive: null },
+				from,
+			);
+			return reader(scheme)(BAR_BELOW);
+		};
+		expect(gapWith(0, 19)).toEqual({ "padding-top": "19px" });
+		expect(gapWith(3, 14)).toEqual({ "padding-top": "17px" });
+		// Platinum's gap has room for these.
+		expect(gapWith(0, 16)).toBeUndefined();
+		expect(gapWith(-3, 19)).toBeUndefined();
+		// One beside the content's corner is over no bar.
+		expect(gapWith(0, 19, -9)).toBeUndefined();
+		expect(rule(BAR_BELOW)).toBeUndefined();
 	});
 
 	it("keeps Platinum's grow boxes, on the content's corners, without pictures", () => {

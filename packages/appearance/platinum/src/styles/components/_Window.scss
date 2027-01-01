@@ -136,6 +136,12 @@
 
     .classicyWindowResizer {
       background-image: var(--classicy-art-window-grip);
+
+      // Its line lies on the last column of the right arrow, whose own line it
+      // is: a press there is the arrow's.
+      &::before {
+        pointer-events: none;
+      }
     }
 
     // The contents' black border inside the frame ring's groove, as 8.1
@@ -452,9 +458,18 @@
     }
 
     // Beside the bar, not under it: the windoid's height for its contents
-    // leaves room for a bar across the top.
+    // leaves room for a bar across the top. A header is beside them too, so
+    // they keep all four of their lines.
     > .classicyWindowContents {
       height: auto;
+      margin: $px;
+      border: $px solid var(--color-black);
+
+      @include mixins.platinum-contents-groove(var(--color-white));
+    }
+
+    > .classicyWindowHeader {
+      margin: 0;
     }
 
     // Collapsed, the frame around the bar, which keeps the window's height

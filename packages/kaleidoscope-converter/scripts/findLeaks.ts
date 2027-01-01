@@ -13,6 +13,8 @@ import {
 	windowQuery,
 	windowRow,
 	windowSamples,
+	ZOOM_PART,
+	zoomPages,
 } from "./lib/hostPage.ts";
 
 // Lists what Platinum still paints on the parts a scheme draws:
@@ -21,9 +23,10 @@ import {
 // and prints each paint property that differs. Such a property belongs in the
 // part's reset, unless the part's own rules set it. What the core's own sheet
 // paints is on both pages and is not listed, and neither is a size, nor what no
-// page shows. A window is its frame: what stands in its contents, and the face
-// of a dialog's (`dialog.colors`), are other parts. Exits with 1 when a part is
-// not on its page.
+// page shows. The zoom box of a window that zooms one way is looked at in each
+// window that can have it. A window is its frame: what stands in its contents,
+// and the face of a dialog's (`dialog.colors`), are other parts. Exits with 1
+// when a part is not on its page.
 
 const say = (line: string) => process.stdout.write(`${line}\n`);
 
@@ -64,6 +67,8 @@ const PSEUDO = ["content", ...SIDES, "width", "height"];
 const IN_CONTENTS = ".classicyWindowContentsInner";
 /** The contents whose face is a part of its own. */
 const FACE = ".classicyWindowContentsModal";
+/** A window's zoom box, in the wrapper that Platinum paints too. */
+const ZOOM_BOX = '.hostTarget [data-classicy-control="zoom"]';
 
 /** An element or a pseudo-element of a part, and its computed style. */
 interface Painted {
@@ -230,7 +235,28 @@ async function main(): Promise<void> {
 				report(`${part} ${state}`, leaks);
 			}
 		}
-		const controls = parts.filter((part) => !windowRow(part));
+		const zoomBoxes = conversion.models.find(({ part }) => part === ZOOM_PART);
+		if (zoomBoxes && parts.includes(ZOOM_PART)) {
+			let shown = false;
+			for (const state of zoomBoxes.states)
+				for (const { part, pressed, query } of zoomPages(
+					source,
+					state,
+					CHECK_SIZES[0],
+				)) {
+					// The page is read with no button down, as it is for every part.
+					if (pressed || query === null) continue;
+					const [leaks] = await leaksOn(host, query, [ZOOM_BOX]);
+					// A frame can have no zoom box.
+					if (!leaks) continue;
+					shown = true;
+					report(`${ZOOM_PART} ${state} in ${part}`, leaks);
+				}
+			if (!shown) report(ZOOM_PART, null);
+		}
+		const controls = parts.filter(
+			(part) => !windowRow(part) && part !== ZOOM_PART,
+		);
 		for (const query of new Set(controls.map(controlsQuery))) {
 			const shown = controls.filter((part) => controlsQuery(part) === query);
 			const leaks = await leaksOn(

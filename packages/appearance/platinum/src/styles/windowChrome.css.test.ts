@@ -93,6 +93,7 @@ const { window: W, utilityTitleBar: DOTS } = platinum.defaults.measurements;
 const LENGTHS: Record<string, number> = {
 	"--window-border-size": W.borderSize,
 	"--window-control-size": W.controlSize,
+	"--window-scrollbar-size": W.scrollbarSize,
 	"--window-title-bar-height": W.titleBarHeight,
 	"--window-utility-title-bar-height": W.utilityTitleBarHeight,
 	"--control-frame-width": W.borderSize * 2,
@@ -1561,6 +1562,78 @@ describe("Platinum's floating window (Mac OS 8.5's Guide window; HIGOS8 Figure 5
 	);
 	const contents = lazy(() => rule(`${WINDOID} > .classicyWindowContents`));
 
+	// 8.5's references show no floating window with a grow box.
+	it("keeps its grow box to the corner of its scroll bars, off their arrows", () => {
+		const grow = {
+			...ruleOf(base, ".classicyWindow .classicyWindowResizer"),
+			...rule(`${WINDOID} > .classicyWindowResizer`),
+		};
+		// From the window's border to the bars: the bevel, the groove, a line.
+		const toBars =
+			px(frame().padding) +
+			px(contents().margin) +
+			px(split(contents().border, " ")[0]);
+		expect(toBars).toBe(3 * B);
+		for (const [side, length] of [
+			["right", "width"],
+			["bottom", "height"],
+		])
+			expect(px(grow[side]) + px(grow[length])).toBe(toBars + W.scrollbarSize);
+	});
+
+	it("fits a header strip, or a status bar, and its contents in the frame", () => {
+		const height = 300;
+		const lengths = { ...LENGTHS, "--control-row-height": 18 };
+		const length = (value: string) => px(value, lengths, height);
+		const strip = rule(".classicyWindowHeader");
+		// The strip's rows without its line at the bottom.
+		const rows =
+			length(strip.height) +
+			length(strip["padding-top"]) +
+			length(strip["padding-bottom"]) +
+			B;
+		for (const [window, barHeight] of [
+			[WINDOID, W.utilityTitleBarHeight],
+			[
+				`${WINDOID}.classicyWindowUtilityTitled`,
+				W.utilityTitleBarHeight + 2 * B,
+			],
+		] as const) {
+			// Under a strip: the groove, the strip, the contents with one line, and
+			// the groove. The strip's bottom line is the contents' top one.
+			expect(rule(`${window} > .classicyWindowHeader`).margin).toBe(
+				"var(--window-border-size) var(--window-border-size) 0",
+			);
+			const under = rule(
+				`${window} > .classicyWindowHeader + .classicyWindowContents`,
+			);
+			expect(under["margin-top"]).toBe("0");
+			expect(under["border-top"]).toBe("none");
+			expect(barHeight + B + rows + B + length(under.height) + B + B).toBe(
+				height,
+			);
+			// A list's strip has no line of its own: the contents take the row.
+			const list = rule(
+				`${window} > .classicyWindowHeaderList + .classicyWindowContents`,
+			);
+			expect(length(list.height)).toBe(length(under.height) + B);
+			// Over a status bar the contents have both their lines. The bar's top
+			// margin takes back their own bottom one.
+			const over = rule(
+				`${window} > .classicyWindowContents.classicyWindowContentsWithHeader`,
+			);
+			expect(barHeight + B + B + length(over.height) + B + rows + B + B).toBe(
+				height,
+			);
+			expect(
+				rule(`${window} > .classicyWindowHeader.classicyWindowHeaderStatus`)
+					.margin,
+			).toBe(
+				"calc(var(--window-border-size) * -1) var(--window-border-size) var(--window-border-size)",
+			);
+		}
+	});
+
 	/**
 	 * The top of a `w`-wide floating window, as the sheet draws it, down to
 	 * the contents' border: a close box at the left and `rightBoxes` boxes at
@@ -2463,6 +2536,16 @@ describe("Platinum's inactive document window (Mac OS 8.1's and 8.5's Finder win
 			expect(() => ruleOf(base, selector), selector).toThrow(/no rule/);
 	});
 
+	it("leaves the arrow under the grow box's line what is pressed there", () => {
+		// The line lies on the last column of the right arrow, whose own it is.
+		expect(
+			ruleOf(base, ".classicyWindow .classicyWindowResizer::before").left,
+		).toBe("calc(var(--window-border-size) * -1)");
+		expect(rule(".classicyWindow .classicyWindowResizer::before")).toEqual({
+			"pointer-events": "none",
+		});
+	});
+
 	it("draws the grow box flat, the bars' #555555 lines along its top and left", () => {
 		const grow = rule(`${I} > .classicyWindowResizer`);
 		expect(paint(grow["background-color"])).toBe("DDDDDD");
@@ -2845,6 +2928,16 @@ describe("Platinum's chrome: the parts the re-review found unpinned", () => {
 		expect(glyph).toContain(
 			"var(--window-utility-control-box-glyph-inset) 0/var(--window-border-size) 100% no-repeat",
 		);
+	});
+
+	it("keeps the contents' four lines where the bar and a header are beside them", () => {
+		const SIDE = SIDE_BAR.slice(0, SIDE_BAR.indexOf(" > "));
+		const own = rule(
+			".classicyWindow.classicyWindowUtility > .classicyWindowContents",
+		);
+		const beside = rule(`${SIDE} > .classicyWindowContents`);
+		expect(beside).toEqual({ ...own, height: "auto" });
+		expect(rule(`${SIDE} > .classicyWindowHeader`)).toEqual({ margin: "0" });
 	});
 
 	it("draws any side-titled utility window as the palette's", () => {

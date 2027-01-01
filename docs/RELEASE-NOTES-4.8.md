@@ -182,6 +182,12 @@ they did. Every converted Kaleidoscope scheme sets `"grab"`. See
   and its grow box grows with them. Check a palette that was laid out around
   the thinner bars. A theme whose `scrollbar.smallSize` is 7 has the old
   thickness; `scrollBarSize="normal"` gives a window the normal bars.
+- **A utility window's grow box no longer covers a part of its scroll arrows.**
+  It is two pixels smaller each way, the corner between the two bars.
+- **A utility window with a `header` keeps its contents in its frame.** They
+  reached 19 pixels past the window's bottom, scroll bar and all, and a
+  `"status"` header was out of sight. Check a palette whose size made up for
+  it.
 - **The Finder's windows can become pop-up windows.** Their View menu has the
   two new commands, and one let go with the pointer in the desktop's last 20
   pixels docks there, closed to its tab, where it used to stay where it was
@@ -197,6 +203,9 @@ they did. Every converted Kaleidoscope scheme sets `"grab"`. See
 - **The zoom box no longer enlarges a window by the interface scale.** With
   the interface scale above 100%, zooming a window to fit its contents made it
   larger than they are, by that scale. It now fits them at every scale.
+- **A window that is rolled up and down again keeps the scroll bars it had.**
+  One whose contents just fit used to come back with both bars, and kept them
+  until it was resized.
 
 **On the screen**, under the other packages:
 
@@ -471,6 +480,7 @@ tall as the row:
   resizable={false}
   scrollable={false}
   initialSize={[0, 0]}
+  minimumSize={[0, 0]}
 >
   {tools}
 </ClassicyWindow>
@@ -485,12 +495,15 @@ tall as the row:
   resizable={false}
   scrollable={false}
   initialSize={[0, 0]}
+  minimumSize={[0, 0]}
 >
   {tools}
 </ClassicyWindow>
 ```
 
-Let the contents size the window, as `initialSize={[0, 0]}` does here. In a
+Let the contents size the window, as `initialSize={[0, 0]}` and
+`minimumSize={[0, 0]}` do here. Without the second a window is at least 300
+pixels wide, since `minimumSize` is `[300, 0]` when you leave it out. In a
 window of a fixed width the bar takes its 10 pixels (Platinum's) from the
 contents. Keep `title`: it still names the window.
 

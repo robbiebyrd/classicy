@@ -255,6 +255,46 @@ export const controlsQuery = (part: string): string =>
 		? "show=controls&arrows=double"
 		: "show=controls";
 
+/** The part whose boxes are in the title bars, and so on the windows' pages. */
+export const ZOOM_PART = "window.zoom-alternate";
+
+/** The windows that show the zoom boxes of each form of the part. */
+const ZOOM_WINDOWS: Readonly<Record<string, readonly string[]>> = {
+	document: ["window.document"],
+	utility: ["window.utility-titled", "window.utility-untitled"],
+	side: ["window.utility-side"],
+};
+
+/** A page that shows a state of `ZOOM_PART`; no query where none can. */
+export interface ZoomPage {
+	/** The window's part. */
+	part: string;
+	pressed: boolean;
+	query: string | null;
+}
+
+/** The pages of one state of `ZOOM_PART`: each window that can have its box. */
+export function zoomPages(
+	source: SchemeSource,
+	state: string,
+	size: readonly [number, number],
+): ZoomPage[] {
+	const [form, cell] = state.split("-");
+	return ZOOM_WINDOWS[form].map((part) => {
+		const row = windowRow(part);
+		const samples = row?.kind && windowSamples(source, row, "active");
+		const zoom = cell.replace("Pressed", "");
+		return {
+			part,
+			pressed: zoom !== cell,
+			query:
+				row && samples
+					? windowQuery(source, row, "active", size, { zoom })
+					: null,
+		};
+	});
+}
+
 /** Shoots a part of the page once it has stopped changing. */
 export async function shoot(page: Page, box: Rect): Promise<Image> {
 	const clip = { x: box.x, y: box.y, width: box.w, height: box.h };

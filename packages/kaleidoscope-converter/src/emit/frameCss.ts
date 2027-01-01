@@ -112,6 +112,8 @@ const BOX_LEVEL = 6;
  */
 const HEADER_HEIGHT =
 	"var(--control-row-height) + 4 * var(--window-border-size)";
+/** The same in pixels, at the sizes a converted theme has. */
+const STATUS_BAR_ROWS = 22;
 
 /** One rule for the given parts of a window. */
 export const rule = (
@@ -589,6 +591,14 @@ function windowRules(
 						[`${CONTENTS}WithHeader`],
 						"height: calc(100% - var(--window-contents-header-chrome-height))",
 					),
+					// A list's strip has no line at its bottom: the row is the contents'.
+					rule(
+						window,
+						[` > .classicyWindowHeaderList + ${CONTENTS.slice(" > ".length)}`],
+						"height: calc(100% - var(--window-contents-header-chrome-height) + var(--window-border-size))",
+					),
+					// Platinum's groove around the strip.
+					rule(window, [" > .classicyWindowHeader"], "margin: 0"),
 				]
 			: []),
 		bottomRule(window, state, keep),
@@ -1183,12 +1193,78 @@ export function frameRules(
 	};
 }
 
+/** The thickness of a window's scroll bars, as the core lays them out. */
+const BAR_SIZE = "var(--window-scrollbar-size)";
+
+/**
+ * Ends the small bars of a window where its grow box begins, as Mac OS does: a
+ * picture larger than their corner would lie on the arrows, and take what is
+ * pressed there. The corner grows to the picture's size with them. A utility
+ * window has small bars unless its app asks for normal ones, and the core's 7
+ * pixels where the scheme's are not converted. A window whose status bar is
+ * under the contents has its grow box there, and keeps its bars but where the
+ * box is taller than the status bar.
+ */
+function smallBarRules(
+	window: string,
+	kind: WindowKind,
+	pictures: Image[],
+): string[] {
+	if (pictures.length === 0 || isModal(kind)) return [];
+	const small = isUtility(kind)
+		? ":not(.classicyWindowFullScrollBars)"
+		: ".classicyWindowSmallScrollBars";
+	// Those of the two states, which are not always as large: the bars never move.
+	const width = Math.max(...pictures.map((each) => each.width));
+	const height = Math.max(...pictures.map((each) => each.height));
+	/** Ends the bars of these contents, whose bottom is `above` the box's. */
+	const barsOf = (contents: string[], above = "") => {
+		const parts = (part: string) =>
+			contents.map(
+				(each) => `${small}:not(.classicyWindowNoResize)${each}${part}`,
+			);
+		const reach = above ? `${height}px - (${above})` : `${height}px`;
+		return [
+			rule(
+				window,
+				parts(" > .classicyScrollAreaBody > .classicyScrollBarVertical"),
+				`margin-bottom: max(0px, ${reach} - ${BAR_SIZE})`,
+			),
+			// The horizontal bar has the width that the corner leaves.
+			rule(
+				window,
+				parts(" > .classicyScrollAreaFoot > .classicyScrollAreaCorner"),
+				`width: max(${BAR_SIZE}, ${width}px)`,
+				`height: max(${BAR_SIZE}, ${reach})`,
+				`margin-top: min(0px, ${BAR_SIZE} - ${above ? `(${reach})` : reach})`,
+			),
+		];
+	};
+	return [
+		...barsOf([
+			`${CONTENTS}:not(.classicyWindowContentsWithHeader)`,
+			` > .classicyWindowHeader + ${CONTENTS.slice(" > ".length)}`,
+		]),
+		// Over a status bar, which a side-titled window has beside its contents.
+		...(height > STATUS_BAR_ROWS && !isSideTitled(kind)
+			? barsOf(
+					[
+						` > .classicyWindowTitleBar + ${CONTENTS.slice(" > ".length)}.classicyWindowContentsWithHeader`,
+					],
+					HEADER_HEIGHT,
+				)
+			: []),
+	];
+}
+
 /**
  * The rules of one kind's grow box, which lies on the corner of the content
  * area, in the bottom right as Platinum has it. A state the scheme has no art
  * for is drawn from the other state's. A kind with no art keeps Platinum's box,
  * moved to the same corner: where Platinum has it, it would cover the scheme's
- * frame. A window that keeps Platinum's frame gives two empty texts.
+ * frame. There its line, which continues the bars' own, is a pixel further in,
+ * off the arrow beside it. A window that keeps Platinum's frame gives two empty
+ * texts.
  */
 export function growBoxRules(
 	{ kind, growBox }: WindowRow,
@@ -1220,11 +1296,9 @@ export function growBoxRules(
 						`background: ${art.add(box.name, box.image)} 0 0 no-repeat`,
 						"image-rendering: pixelated",
 					]
-				: [
-						"width: var(--window-scrollbar-size)",
-						"height: var(--window-scrollbar-size)",
-					]),
+				: [`width: ${BAR_SIZE}`, `height: ${BAR_SIZE}`]),
 		);
+	const pictures = [dimmed, lit].flatMap((box) => (box ? [box.image] : []));
 	return {
 		reset:
 			lit || dimmed
@@ -1237,6 +1311,9 @@ export function growBoxRules(
 				inactive ?? active,
 				dimmed ?? lit,
 			),
+			...(pictures.length === 0
+				? [rule(window, [`${RESIZER}::before`], "left: 0")]
+				: smallBarRules(window, kind, pictures)),
 		].join("\n"),
 	};
 }

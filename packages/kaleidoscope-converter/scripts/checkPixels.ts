@@ -11,7 +11,7 @@ import {
 	plateWidth,
 	popupTabOf,
 } from "../src/parts/popupWindow.ts";
-import { POPUP_ROW, type WindowRow } from "../src/parts.ts";
+import { POPUP_ROW, WINDOW_ROWS, type WindowRow } from "../src/parts.ts";
 import {
 	createImage,
 	crop,
@@ -43,16 +43,19 @@ import {
 	windowQuery,
 	windowRow,
 	windowSamples,
+	ZOOM_PART,
+	zoomPages,
 } from "./lib/hostPage.ts";
 
 // Shoots a converted package in a browser and compares each window with
 // Scriptoscope's drawing, and each fill and control with its model's:
 //   node scripts/checkPixels.ts [--scheme <file>] [--part <name>]...
-//     [--browser chromium|firefox] [--keep] [--boxes]
+//     [--browser chromium|firefox] [--keep] [--boxes] [--arrows]
 // Exits with 1 when a part reported as exact shows a different pixel or has a
 // state that is not compared, a control is missing from the page, a fill
-// differs, a control box cannot be pressed or a gesture does not hold. --boxes
-// checks the control boxes only, and the windows that lack one.
+// differs, a control box cannot be pressed, a grow box lies on a small scroll
+// arrow or a gesture does not hold. --boxes checks the control boxes only, and
+// the windows that lack one, and --arrows the small scroll arrows only.
 
 const OUT = join(WORK, "out");
 const TARGET = ".hostTarget";
@@ -70,8 +73,6 @@ const LONG_TITLE = "A title that is too long for a window as small as this one";
 /** The window the gestures are made on. */
 const GESTURE_PART = "window.document";
 const GESTURE_SIZE = [405, 300] as const;
-/** The part whose boxes are in the title bars, and so on the windows' pages. */
-const ZOOM_PART = "window.zoom-alternate";
 /** The states that no page can show: the core has no disabled front tab. */
 const NOT_SHOWN = ["tabs.large|frontDisabled", "tabs.small|frontDisabled"];
 /** The color under the controls, `[data-check-ground]` of the host. */
@@ -666,6 +667,118 @@ async function checkBoxes(
 	return wrong;
 }
 
+/** The windows that never scroll: dialogs and alerts. */
+const NO_BARS = ["movable-modal", "dialog", "alert", "movable-alert"].map(
+	(name) => `window.${name}`,
+);
+const ARROW_WINDOW = [205, 150] as const;
+
+/** What the pointer meets on the scroll arrows of a window, pixel by pixel. */
+interface ArrowHits {
+	/** Whether the bars are small: the scheme's own, or the core's of 7 pixels. */
+	small: boolean;
+	arrows: number;
+	pixels: number;
+	/** The pixels where it meets a grow box. */
+	onGrowBox: number;
+	/** The pixels that a grow box's own box covers. */
+	underGrowBox: number;
+	/** The pixels where it meets anything else. */
+	elsewhere: number;
+	/** The grow boxes with a picture of the scheme's that is cut off. */
+	cut: number;
+}
+
+function arrowHits(window: Element): ArrowHits {
+	const boxes = [
+		...window.querySelectorAll(":scope > .classicyWindowResizer"),
+	].map((each) => each.getBoundingClientRect());
+	const hits = {
+		small: window.matches(
+			".classicyWindowSmallScrollBars, .classicyWindowUtility",
+		),
+		arrows: 0,
+		pixels: 0,
+		onGrowBox: 0,
+		underGrowBox: 0,
+		elsewhere: 0,
+		cut: 0,
+	};
+	for (const each of window.querySelectorAll(
+		":scope > .classicyWindowResizer",
+	)) {
+		const { backgroundImage, clipPath } = getComputedStyle(each);
+		if (backgroundImage.startsWith("url(") && clipPath !== "none") hits.cut++;
+	}
+	for (const arrow of window.querySelectorAll(".classicyScrollBarArrow")) {
+		const { left, top, right, bottom } = arrow.getBoundingClientRect();
+		if (right > left && bottom > top) hits.arrows++;
+		for (let y = Math.round(top); y < Math.round(bottom); y++)
+			for (let x = Math.round(left); x < Math.round(right); x++) {
+				hits.pixels++;
+				if (
+					boxes.some(
+						(box) =>
+							x >= box.left && x < box.right && y >= box.top && y < box.bottom,
+					)
+				)
+					hits.underGrowBox++;
+				const hit = document.elementFromPoint(x, y);
+				if (arrow.contains(hit)) continue;
+				if (hit?.matches(".classicyWindowResizer")) hits.onGrowBox++;
+				else hits.elsewhere++;
+			}
+	}
+	return hits;
+}
+
+/**
+ * Whether a window's grow box keeps off its scroll arrows where the bars are
+ * small, with one arrow at each end and with two. An arrow's last pixels can
+ * still be the frame's, which the core lets a person drag by a strip that is
+ * wider than some schemes' sides: they are counted and not wrong. Nor is what a
+ * grow box covers of the normal bars that a scheme without small ones gives a
+ * window that asks for them. The count of the windows that are wrong.
+ */
+async function checkArrows(
+	host: Host,
+	source: SchemeSource,
+	row: WindowRow,
+): Promise<number> {
+	let wrong = 0;
+	const states: WindowState[] =
+		row.part === "window.document" ? ["active", "inactive"] : ["active"];
+	const headers = ["none", "standard", "status"];
+	for (const state of states)
+		for (const arrows of ["single", "double"])
+			for (const header of headers) {
+				const page = await host.page(
+					windowQuery(source, row, state, ARROW_WINDOW, {
+						bars: "small",
+						arrows,
+						...(header !== "none" && { header }),
+					}),
+				);
+				try {
+					const met = await page.locator(TARGET).evaluate(arrowHits);
+					const holds =
+						met.arrows >= 4 &&
+						met.cut === 0 &&
+						(!met.small || (met.onGrowBox === 0 && met.underGrowBox === 0));
+					if (!holds) wrong++;
+					const verdict = met.small
+						? "the grow box is off the arrows"
+						: "not small in this scheme";
+					say(
+						`${row.part} ${state}, small bars, ${arrows} arrows, ${header} header: ${holds ? verdict : "THE GROW BOX IS ON AN ARROW OR CUT OFF"} (${met.arrows} arrows, ${met.pixels} pixels; ${met.underGrowBox} under it, ${met.onGrowBox} pressed as it, ${met.elsewhere} as something else; ${met.cut} grow boxes cut off)`,
+					);
+				} finally {
+					await page.context().close();
+				}
+			}
+	return wrong;
+}
+
 /**
  * A window without each choice of the boxes that its frame has a place for. The
  * count that is wrong.
@@ -834,13 +947,6 @@ async function checkControls(
 	return wrong;
 }
 
-/** The windows that show the zoom boxes of each form of the part. */
-const ZOOM_WINDOWS: Readonly<Record<string, readonly string[]>> = {
-	document: ["window.document"],
-	utility: ["window.utility-titled", "window.utility-untitled"],
-	side: ["window.utility-side"],
-};
-
 /** Each zoom box for one direction, in each window that can have it. */
 async function checkZoomBoxes(
 	host: Host,
@@ -850,20 +956,17 @@ async function checkZoomBoxes(
 	keep: boolean,
 ): Promise<number> {
 	let wrong = 0;
-	for (const state of model.states) {
-		const [form, cell] = state.split("-");
-		for (const part of ZOOM_WINDOWS[form]) {
-			const row = windowRow(part);
-			const samples = row?.kind && windowSamples(source, row, "active");
-			if (!row || !samples) {
+	for (const state of model.states)
+		for (const { part, pressed, query } of zoomPages(
+			source,
+			state,
+			GESTURE_SIZE,
+		)) {
+			if (query === null) {
 				say(`${model.part} ${state}: no ${part} to show it, not compared`);
 				continue;
 			}
-			const page = await host.page(
-				windowQuery(source, row, "active", GESTURE_SIZE, {
-					zoom: cell.replace("Pressed", ""),
-				}),
-			);
+			const page = await host.page(query);
 			try {
 				const zoomBox = `${TARGET} .classicyWindowZoomBox`;
 				if ((await page.locator(zoomBox).count()) === 0) {
@@ -873,7 +976,7 @@ async function checkZoomBoxes(
 				const box = await boxOf(page, zoomBox);
 				const reference = model.draw(state, box.w, box.h);
 				if (!reference) throw new Error(`no drawing of ${state}`);
-				if (cell.endsWith("Pressed")) {
+				if (pressed) {
 					await page.locator(zoomBox).hover();
 					await page.mouse.down();
 				}
@@ -889,7 +992,6 @@ async function checkZoomBoxes(
 				await page.context().close();
 			}
 		}
-	}
 	return wrong;
 }
 
@@ -1040,9 +1142,10 @@ async function main(): Promise<number> {
 			browser: { type: "string", default: "chromium" },
 			keep: { type: "boolean", default: false },
 			boxes: { type: "boolean", default: false },
+			arrows: { type: "boolean", default: false },
 		},
 	});
-	const { scheme, part: named, browser, keep, boxes } = values;
+	const { scheme, part: named, browser, keep, boxes, arrows } = values;
 	if (browser !== "chromium" && browser !== "firefox")
 		throw new Error(`--browser is chromium or firefox, not ${browser}`);
 	requireBuiltCore();
@@ -1060,6 +1163,15 @@ async function main(): Promise<number> {
 		host = await openHost(conversion, { browser: browser as BrowserName });
 
 		let wrong = 0;
+		// Those with Platinum's frame too, whose grow box is the page's as well.
+		if (!boxes)
+			for (const row of WINDOW_ROWS)
+				if (chosen(row.part) && !NO_BARS.includes(row.part))
+					wrong += await checkArrows(host, source, row);
+		if (arrows) {
+			say(wrong === 0 ? "the arrows are clear" : "an arrow is covered");
+			return wrong === 0 ? 0 : 1;
+		}
 		for (const { part } of models) {
 			const status = statusOf(part);
 			wrong += await checkBoxes(host, source, part);

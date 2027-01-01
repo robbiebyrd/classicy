@@ -311,14 +311,15 @@ $handle-inks: (
     }
   }
 
-  // Without a header (or a list's head) there is no strip for the right
-  // handle, and the vertical bar would start under it. It starts below it
+  // Without a header (or a list's head) over the contents there is no strip
+  // for the right handle, and the vertical bar would start under it. It starts below it
   // instead, as far under as the handle is under the line over the contents,
   // and what is above is the bar's face behind its left line. 8.5 has no such
   // window: its pop-up windows are the Finder's, whose header holds the
   // handles.
   .classicyWindow.classicyWindowPopup
-    > .classicyWindowContents:not(.classicyWindowContentsWithHeader)
+    > .classicyWindowTitleBar
+    + .classicyWindowContents
     > .classicyScrollAreaBody:first-child
     > .classicyScrollBarVertical {
     --window-popup-handle-gap: calc(var(--control-bevel-md) - var(--window-border-size));
@@ -341,7 +342,8 @@ $handle-inks: (
   // line and the contents beside it is cut away. Over a normal bar the length
   // is below zero, which cuts nothing.
   .classicyWindow.classicyWindowPopup
-    > .classicyWindowContents:not(.classicyWindowContentsWithHeader)
+    > .classicyWindowTitleBar
+    + .classicyWindowContents
     ~ .classicyWindowResizer[data-classicy-corner="top-right"] {
     clip-path: inset(
       0 0 0 calc(var(--window-control-size) + var(--control-bevel-md) - var(--window-scrollbar-size))
