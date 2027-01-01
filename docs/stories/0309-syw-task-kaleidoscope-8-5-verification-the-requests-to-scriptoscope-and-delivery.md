@@ -3,12 +3,13 @@ id: 0309-syw
 title: 'Kaleidoscope 8.5: Verification, the requests to Scriptoscope and delivery'
 purpose: The whole branch is verified, the three requests to Scriptoscope's author are drafted, and the work is handed to the owner.
 type: task
-status: in_progress
+status: complete
 priority: "3"
 effort: M
 created: "2026-12-29T04:00:09.263Z"
-updated: "2026-12-30T01:50:41.411Z"
+updated: "2027-01-01T00:20:07.467Z"
 started: "2026-12-30T01:50:07.510Z"
+completed: "2027-01-01T00:20:05.854Z"
 tags:
   - kaleidoscope
   - delivery
@@ -29,15 +30,15 @@ links:
     - ["0026-dxy", "included", ["8.5"]]
 progress:
   "1":
-    status: pending
+    status: complete
   "2":
-    status: pending
+    status: complete
   "3":
     status: complete
   "4":
-    status: in_progress
+    status: complete
   "5":
-    status: pending
+    status: complete
 sessions:
   - 2678c51f-c2f6-4ec3-a511-c0899cc95d4b
 ---
@@ -76,8 +77,8 @@ Tell the owner: the branch and its commits, the results of the three on-demand c
 
 ## Acceptance Criteria
 
-- [ ] VERIFY: pnpm test && pnpm build:source
-- [ ] The whole branch is verified, the three requests to Scriptoscope's author are drafted, and the work is handed to the owner.
+- [x] VERIFY: pnpm test && pnpm build:source
+- [x] The whole branch is verified, the three requests to Scriptoscope's author are drafted, and the work is handed to the owner.
 
 ## Work Log
 
@@ -86,3 +87,7 @@ Tell the owner: the branch and its commits, the results of the three on-demand c
 ### 2026-12-30T01:50:40.892Z - Step 4: the final review of 4d1689899 ran as four reviewers by area, not one. Each finding was checked by a second agent and all held. The critical one: in some schemes the title covers the control boxes, so they cannot be pressed. Others: --force could delete an unrelated folder, a plain BinHex file could not be read, and text colors of dialogs and panes were dropped. The fixes are in four groups, each on its own branch with its own review: input (57c6ba7c8, review passed), colors (491242c44, in review), checks and documents (1d2d28d96, in review), window frames (9c289d2ad, still being written).
 
 ### 2026-12-30T01:50:41.411Z - Added to the plan's work: scroll bars of the example schemes (37e2c52d2) and titles of odd width (eef2e5f1e), both reviewed and on pull request 422; a check of the 18 example schemes in the page, which found faults in list headers, control boxes beside a title and long titles (branch feat/kaleidoscope-converter-titles, under way); the window header, now compared with Scriptoscope and exact in all 14 schemes that have it (0dab166d3, not merged yet), so window.header leaves the unchecked list; and the large bevel button, to be checked the same way (under way).
+
+### 2026-12-30T04:55:55.920Z - Step 1: CI's five checks are green on pull request 422 at a5b984ac8, which holds every fix of the final review; 867 converter tests and 17 registration tests pass. Step 4: all 28 findings are settled; two follow-up faults in text colors (92d47c41f) and one in the check of long titles (d0c1c7ee5) were found by the reviews of the fixes and corrected. Step 2 is running on the same commit, in Chromium and Firefox.
+
+### 2027-01-01T00:20:07.467Z - Done on 54762bc7c, pull request 422. Step 1: CI's five checks are green; 893 converter tests and 17 registration tests. Step 2: check:pixels on the Reference scheme, 222 states in Chromium and 222 in Firefox with 0 pixels different, and on 1138 in Chromium with no exact part different; check:schemes converts all 18; check:host builds a new app with the converted package (the last two on the branch that also holds the core parts). Step 4: a last look at the whole work gave 13 problems and the reviews of their fixes 5 more; all are fixed. In the converter: a limit on colors, text colors that do not show, a window rolled up behind another, a bar with no title, boxes that stay in the frame, and art without a slice record, which the report now says is stretched whole. Step 5: handed over in the final report. The converter's use of the core parts is in pull request 423, by the owner's ruling.

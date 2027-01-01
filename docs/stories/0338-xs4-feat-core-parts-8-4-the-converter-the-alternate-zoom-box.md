@@ -7,7 +7,7 @@ status: complete
 priority: "3"
 effort: S
 created: "2026-12-29T06:07:13.585Z"
-updated: "2026-12-29T22:42:10.360Z"
+updated: "2026-12-31T05:50:53.318Z"
 started: "2026-12-29T21:47:27.943Z"
 completed: "2026-12-29T22:42:08.775Z"
 tags:
@@ -105,3 +105,5 @@ Message: `feat(kaleidoscope-converter): the alternate zoom box`. The full text i
 ## Work Log
 
 ### 2026-12-29T22:42:10.359Z - Built the converter's alternate zoom box in commit 863a88f654: part window.zoom-alternate (-14329 document, -14297 utility, -14289 side-titled, else -14297), left column for a vertical zoom, right for a horizontal one, pressed cells below, active windows only. Measured on 1138: three 16x16 pictures, cells 8x8, left cells with the line across; its document window's zoom box is 8x9. Browser check on 1138: 12 shots, 64 pixels each, 0 different; side-titled states not compared (8.1 not merged). Package tests: 699 and 16 passed. Deviations: the fixtureReport assertion is in convert.test.ts; checkPixels.ts was also changed; an extra rule clears the box at rest while pressed; a small reset covers windows that keep Platinum's frame.
+
+### 2026-12-31T05:50:53.318Z - 2026-12-31: the owner ruled that the columns of the alternate zoom art are switched: the right column is the vertical zoom's, the left the horizontal's (the plan had left = vertical). apple-lisa's art and Scriptoscope's reading of Kaleidoscope's window code agree; 1138 has its art the other way around, so its boxes show the other direction's line; Kaleidoscope itself was not run. Commit 466be7327, test changed first. The page draws every zoom box of 1138 (17 results) and apple-lisa (5 results) with 0 pixels different in Chromium.
