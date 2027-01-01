@@ -2,11 +2,12 @@
 id: 0026-dxy
 title: 'Kaleidoscope scheme converter: implementation'
 type: impl
-status: in_progress
+status: complete
 priority: "3"
 effort: XL
 created: "2026-12-28T20:40:19.357Z"
-updated: "2027-01-01T00:56:30.949Z"
+updated: "2027-01-01T00:58:11.072Z"
+completed: "2027-01-01T00:58:11.072Z"
 tags:
   - appearance
   - kaleidoscope

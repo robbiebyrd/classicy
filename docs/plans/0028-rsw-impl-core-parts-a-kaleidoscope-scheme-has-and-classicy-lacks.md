@@ -2,11 +2,12 @@
 id: 0028-rsw
 title: 'Core parts a Kaleidoscope scheme has and Classicy lacks: implementation'
 type: impl
-status: in_progress
+status: complete
 priority: "3"
 effort: XL
 created: "2026-12-29T06:04:25.596Z"
-updated: "2027-01-01T00:56:31.431Z"
+updated: "2027-01-01T00:58:12.416Z"
+completed: "2027-01-01T00:58:12.416Z"
 tags:
   - appearance
   - kaleidoscope
