@@ -224,6 +224,9 @@ importers:
       '@classicy/classicy':
         specifier: workspace:*
         version: link:..
+      classicy-appearance-macsolaris:
+        specifier: link:./classicy-appearance-macsolaris
+        version: link:classicy-appearance-macsolaris
       dompurify:
         specifier: ^3.5.0
         version: 3.5.1

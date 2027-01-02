@@ -12,6 +12,9 @@ import {
 import "@classicy/appearance-platinum";
 import "@classicy/appearance-system7";
 import "@classicy/appearance-windows98";
+// A converted Kaleidoscope scheme, installed from the folder the converter
+// wrote (README, "A converted Kaleidoscope scheme").
+import "classicy-appearance-macsolaris";
 import { BlueBox } from "./Applications/BlueBox/BlueBox";
 import { Browser } from "./Applications/Browser/Browser";
 // Side-effect import: registers example HyperCard plugins (custom part, commands,

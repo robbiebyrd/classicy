@@ -1,0 +1,17 @@
+{
+  "name": "classicy-appearance-macsolaris",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "sideEffects": true,
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./index.js"
+    }
+  },
+  "peerDependencies": {
+    "@classicy/classicy": "~4.7.0",
+    "@classicy/appearance-platinum": "~4.7.0"
+  }
+}
