@@ -70,13 +70,14 @@ Drawn as Scriptoscope draws the scheme, at every size checked, or taken from the
 
 Drawn from the scheme, with a difference.
 
-- `window.document`: its pieces are in an order the model does not have; a window that lacks its close, zoom or collapse box shows it all the same while it is rolled up: the scheme draws it as part of the title bar (pixels that differ: 89564)
+- `window.document`: a title that fills its bar is cut elsewhere, in a window with no zoom box (pixels that differ: 136)
 - `window.movable-modal`: a title that fills its bar is cut elsewhere (pixels that differ: 68)
 - `window.movable-alert`: a title that fills its bar is cut elsewhere (pixels that differ: 68)
 - `window.utility-titled`: a title that fills its bar is cut elsewhere, in a window with no zoom box (pixels that differ: 120)
 - `tabs.large`: no frontPressed art; the front art is used
 - `tabs.small`: no frontPressed art; the front art is used
 - `alert.colors`: no alert color; the dialog color is used
+- `menu.solo`: no solo background, selected and divider art; the menu art is used
 
 ### Unchecked
 
@@ -97,7 +98,6 @@ The scheme has no art for these parts, or they could not be converted. What Clas
 - `window.utility-untitled`: the scheme has no art for it
 - `window.utility-side.grow-box`: the scheme has no art for it
 - `bevel-button.large`: the scheme has no art for it
-- `menu.solo`: the scheme has no art for it
 
 ### Unused
 

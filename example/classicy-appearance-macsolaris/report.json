@@ -17,8 +17,8 @@
     {
       "part": "window.document",
       "status": "approximate",
-      "reason": "its pieces are in an order the model does not have; a window that lacks its close, zoom or collapse box shows it all the same while it is rolled up: the scheme draws it as part of the title bar",
-      "differingPixels": 89564,
+      "reason": "a title that fills its bar is cut elsewhere, in a window with no zoom box",
+      "differingPixels": 136,
       "checkedSizes": [
         "405x300",
         "521x375",
@@ -370,8 +370,8 @@
     },
     {
       "part": "menu.solo",
-      "status": "not-converted",
-      "reason": "the scheme has no art for it"
+      "status": "approximate",
+      "reason": "no solo background, selected and divider art; the menu art is used"
     },
     {
       "part": "popup-menu",

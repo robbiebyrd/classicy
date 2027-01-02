@@ -91,7 +91,7 @@ pnpm --filter classicy-example convert:macsolaris
 
 That also writes `art/`: a PNG copy of each picture the package holds, one for every piece and state of a part, for you to look at. The page draws the pictures inside `styles.js` and `index.js`, so Git ignores the copies.
 
-**What looks wrong.** A rolled-up window: this scheme turns it into a small file cabinet with the title below, and the converter draws part of a second cabinet beside it and no title. The names under icons in a Finder window have a pale box behind them. Where a window paints one of Platinum's grays, as Demo and the Appearance control panel do, it keeps that gray.
+**What is not the scheme's.** Parts that a scheme has no art for are Platinum's, such as the Control Strip and the Application Switcher. About This Computer and the setup assistant keep their own grays.
 
 **The scheme's terms.** macSolaris is freeware: its author lets anyone distribute it as long as its readme comes with it. The original archive and that readme are in `public/schemes/macsolaris/`, so the built site serves them too. Keep them there as long as the package is here. ("Do not publish" in the package's own `README.md` is about npm.) The archive comes from [Mac Themes Garden](https://macthemes.garden/themes/8ba34a581676-macSolaris).
 
