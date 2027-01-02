@@ -121,11 +121,18 @@ describe("the Platinum appearance package", () => {
 				dragFeedback: "outline",
 				centering: "wholePixel",
 				finderAlerts: "finderMovable",
+				sideTitleBar: true,
+				// Mac OS 8.5's pop-up window (platinum-85-popup-window-open.png).
+				popup: true,
 			},
 			slider: { thumbDrag: "onRelease" },
 			// Mac OS 8.5's Navigation Services file dialogs.
 			fileDialog: { kind: "navigation" },
-			scrollBar: { listFitsBars: "shown" },
+			scrollBar: {
+				listFitsBars: "shown",
+				small: true,
+				arrows: ["together", "single"],
+			},
 		});
 	});
 
@@ -314,6 +321,9 @@ describe("the Platinum appearance package", () => {
 				dragFeedback: "outline",
 				centering: "wholePixel",
 				finderAlerts: "finderMovable",
+				sideTitleBar: true,
+				// Mac OS 8.5's pop-up window (platinum-85-popup-window-open.png).
+				popup: true,
 			},
 			menuBar: { placement: "screen" },
 			desktop: { iconGridOrigin: "top-right" },
@@ -325,7 +335,11 @@ describe("the Platinum appearance package", () => {
 			fileDialog: { kind: "navigation" },
 			// Mac OS 8.1's List Manager lists keep a dimmed bar while their rows
 			// fit; its document windows draw none (finder fix round, finding 11).
-			scrollBar: { listFitsBars: "shown" },
+			scrollBar: {
+				listFitsBars: "shown",
+				small: true,
+				arrows: ["together", "single"],
+			},
 		}));
 
 	// H-R4 (owner ruling): knob metadata only for the six contract families;
@@ -392,6 +406,24 @@ describe("the Platinum appearance package", () => {
 			thumbGripHeight: expect.objectContaining({
 				label: "Thumb grip height (along the bar)",
 			}),
+			smallSize: {
+				label: "Small bar size (across the bar)",
+				min: 7,
+				max: 32,
+				default: 11,
+			},
+			smallThumbGripWidth: {
+				label: "Small thumb grip width (across the bar)",
+				min: 3,
+				max: 32,
+				default: 5,
+			},
+			smallThumbGripHeight: {
+				label: "Small thumb grip height (along the bar)",
+				min: 3,
+				max: 32,
+				default: 6,
+			},
 		});
 		expect(knobs.pager.cellHeight.label).toBe("Row height");
 	});

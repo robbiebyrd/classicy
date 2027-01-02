@@ -85,6 +85,16 @@ export type ClassicyWindowTitleBarProps = {
 	 * always there"). Without it the box renders as before.
 	 */
 	zoomDisabled?: boolean;
+	/**
+	 * Which way the zoom box zooms its window, for an Appearance Package to
+	 * draw: `"horizontal"` and `"vertical"` write `data-classicy-zoom-mode`
+	 * with that value on the box's wrapper (`data-classicy-control="zoom"`).
+	 * `"full"` (the default) writes no attribute, so the box renders as
+	 * before. It changes only what is drawn: `onZoom` does the zooming.
+	 * `ClassicyWindow` passes its own `zoomMode`, and `"full"` under a layout
+	 * whose `window.zoom` is `"maximize"`, where the box is Maximize.
+	 */
+	zoomMode?: "full" | "horizontal" | "vertical";
 	/** Draws the collapse box and is called by its click. */
 	onCollapse?: (e: MouseEvent<HTMLDivElement>) => void;
 	/**
@@ -393,6 +403,7 @@ export const ClassicyWindowTitleBar: FunctionalComponent<
 	onZoom,
 	onZoomKeys,
 	zoomDisabled = false,
+	zoomMode = "full",
 	onCollapse,
 	collapseDisabled = false,
 	onCollapseKey,
@@ -527,6 +538,7 @@ export const ClassicyWindowTitleBar: FunctionalComponent<
 				<div
 					className={"classicyWindowControlBox"}
 					{...{ [CLASSICY_PART_ATTRIBUTE.control]: "zoom" }}
+					data-classicy-zoom-mode={zoomMode === "full" ? undefined : zoomMode}
 				>
 					<ClassicyWindowTitleBarControlBox
 						tooltip={buttonTooltips}

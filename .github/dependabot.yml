@@ -32,6 +32,10 @@ updates:
       # Majors need a human: open them by hand, not as weekly noise.
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
+      # The Kaleidoscope converter draws by this exact version. An upgrade is
+      # made by hand, with the pixel checks run again: see "Pins that change
+      # together" in packages/kaleidoscope-converter/AGENTS.md.
+      - dependency-name: "@khawkins98/scriptoscope"
 
   - package-ecosystem: "github-actions"
     directory: "/"

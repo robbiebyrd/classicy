@@ -161,6 +161,15 @@ run did not rewrite them, and they keep their old bytes:
 | `platinum-85-first-click-finder-front.png`, `platinum-85-first-click-text.png`, `platinum-85-first-click-typed.png` | Note Pad reading "abcdefghijklmnop", the Finder brought forward (its window active, Note Pad's not); one click in Note Pad's text after "abc": the window comes forward with its insertion point still at the end; "x" typed: "abcdefghijklmnopx". The first click in an inactive window only activates it (HIG7 p.139; `ClassicyWindowFirstClick.internal.ts` in the core) |
 | `platinum-85-first-click-icon-before.png`, `platinum-85-first-click-icon.png` | The Finder's exception: with the Macintosh HD window inactive (the Applications window in front), one click on its Utilities icon activates the window and selects the icon (`clickThrough`, which Finder's windows pass for their icon views) |
 | `platinum-85-window-zoomed.png` | Note Pad zoomed by its zoom box: frame (3,23)-(635,475), its shadow at x 636 and y 476, three pixels from every edge of the screen and under the 20-row menu bar: the Window Manager's default standard state, "the entire gray region on the main screen, minus a three-pixel border on all sides" (Inside Macintosh: Macintosh Toolbox Essentials, "The Window State Data Record"). 8.1's Note Pad zoomed to (3,29)-(636,476). The reference for `--window-zoom-margin` and the zoom's room (`ClassicyWindow.tsx`) |
+| `platinum-85-view-menu.png` | The Finder's View menu held open over the active Macintosh HD window, its border x 109-287, y 19-182. Its items are "as Icons" (checked), "as Buttons" and "as List", a divider, "as Window" (checked) and "as Pop-up Window", a divider, "Clean Up", "Arrange" and "Reset Column Positions" (dimmed), a divider, and "View Options…". The dividers' lines are at y 70, 108 and 162. No item has a command key |
+| `platinum-85-popup-window-open.png` | Macintosh HD as an open pop-up window, docked at the screen's bottom edge right of the Control Strip. The window's border box is x 169-580, y 255-479 (412 x 225, the tab not counted), and the tab's is x 309-432, y 236-255, its last row on the window's top line. **Frame**, from the outside in: the top is #000000 (255), white (256), two rows of #CCCCCC (257-258), #AAAAAA (259) and #000000 (260); the left is #000000 (169), white (170), #AAAAAA (171) and #000000 (172); the right is #000000 (580), #999999 (579), #EEEEEE (578) and #000000 (577), with a #444444 shadow at x 581 from y 257 down. There is no bottom frame: the scroll bar's black line is on the screen's last row. The header strip inside it is the document window's, white on row 261 and column 173, #DDDDDD, #AAAAAA on row 280 and column 576, black on row 281. **Tab**: a #000000 outline whose top corners are cut (top line x 311-430, one pixel at 310 and 431 on row 237, sides from row 238), white inside it along the top (row 237) and left (column 310, and 311 on row 238), #999999 along the right (column 431, rows 238-254) and on row 255 where it meets the window, a flat #CCCCCC fill, and a #444444 shadow at x 433, rows 240-254. The icon's 16-pixel box is x 316-331, y 239-254; the title's first ink is at x 336, its last at 419, its baseline on row 249. **Corner handles**: two 12 x 12 boxes in the header strip, x 175-186 and x 563-574, y 263-274, mirror images. Each is drawn in diagonal lines over the strip's #DDDDDD, one at every second pixel of a row from the long diagonal to the corner: #555555, white, #777777, white, #777777, white. Where the scroll bars meet there is no grow box but a blank square, x 563-576, y 465-478: #CCCCCC, white along the top and left, #999999 along the bottom and right |
+| `platinum-85-popup-window-closed.png` | The same window closed by a click on the desktop: its tab alone, x 309-432, y 461-479, 19 rows on the screen's bottom edge. The rows are the open window's tab above its foot (236-254), pixel for pixel, the icon's box at y 464-479 and the title's baseline on row 474. The title stays black though the window is not active |
+| `platinum-85-popup-window-drag.png` | Macintosh HD as a document window (border box x 194-609, y 89-334) dragged by its title bar to the screen's bottom edge, the button still held. The outline is no longer the window's but a tab's: x 303-448, from y 466 down, two pixels wide in the 50% checker, its corners cut, centered on the pointer. The window itself is drawn where it was |
+| `platinum-85-popup-window-dropped.png` | The button let go: the window is docked and closed. Its tab is at x 309-432, y 461-479, the same pixels as in `platinum-85-popup-window-closed.png`; only the disk's icon, still selected on the desktop, tells the two captures apart |
+| `platinum-85-popup-drag-window-459.png`, `platinum-85-popup-drag-window-460.png` | Macintosh HD as a document window (border box x 7-422, y 25-270), grabbed at (300, 35) and dragged down, the button held: the pointer at (366, 459), then one pixel lower. At 459 the outline is the window's own, its top line on rows 449-450, x 73-489. At 460, 20 pixels above the screen's bottom, it is an open pop-up window's: the tab x 294-439 from row 447, centered on the pointer, and the body from row 466, its right line at x 486-487. On a 768-high screen the change is at 748. Let go from there down, the window docks closed |
+| `platinum-85-popup-drag-tab-slide.png` | The closed tab (x 300-423, y 461-479) pressed at (366, 470), moved right to x 440 and then up to y 300, the button held. Having gone sideways first it only slides: the outline is the tab's alone, on the edge, x 374-498 from row 461, moved by the pointer's 74 pixels, however high the pointer is |
+| `platinum-85-popup-drag-tab-lift.png` | The closed tab (x 310-433) pressed at (376, 470) and moved straight up to y 350. The outline is the open pop-up window's, lifted out of the edge by the pointer's 120 pixels: the tab from row 341, x 310-434, the body from row 360, x 170-582, down to the screen's foot. Let go here, the window is docked and open at that height until it is closed |
+| `platinum-85-popup-drag-tab-246.png`, `platinum-85-popup-drag-tab-245.png` | The same drag at y 246 and one pixel higher. At 246 the tab's outline starts on row 237, one below the open window's place at its full height (236), and is still a pop-up window's. At 245 it is a document window's: x 168-584, its top line on rows 239-240. The change is tied to the window's own height, not to the pointer's: for a window 64 pixels taller it comes with the tab's top at 172. Once it is a document window's the outline stays one until the pointer is 20 pixels from the bottom again |
 | `platinum-85-finder-putaway-alert-640x480.png` | The Finder's Put Away of the startup disk at 640×480: a movable alert box with no title, its red striped title bar and line above the content, window 374 × 125 at (133, 66), the content's black line at y 87 where 8.1's fixed box sits (`layout.window.finderAlerts: "finderMovable"`); under it Figure 3-5's two rings around the contents, #FF9999 (top and left, both far corners) and #FF6666, then white and #999999 (far corners #FF9999), on the #DDDDDD face; OK the default button, its column x 443 rows 155-180 (`windowChrome.css.test.ts`) |
 | `platinum-85-finder-putaway-alert-1024x768.png` | The same at 1024×768: window at (325, 138), the content's line at y 159 |
 | `platinum-85-finder-empty-trash-alert-640x480.png` | Special ▸ Empty Trash…: the same movable alert box |
@@ -209,11 +218,18 @@ HFS image its emulator boots. It was fetched as the site serves it, in
 256 KiB chunks from `https://infinitemac.org/Disk/<chunk>.chunk`, and read
 with machfs 1.3 and macresources 1.2.
 
+**How its chunks are listed.** The emulator page's main script imports a
+module named `Mac OS 8.5 HD.dsk-<hash>.js`. It holds the disk's size, its
+chunk size and one string of 800 chunk names in disk order, separated by
+periods. An empty name is a chunk of zeros, which the site does not serve: 345
+of the 800 are.
+
 **How each is decoded.** Each file is a 32 x 32 RGBA PNG, decoded as 8.5's
 Icon Services draws it. Where the icon has an `icns` family, it is that
 family's `il32` image (RLE, per channel) with its 8-bit `l8mk` mask.
 Otherwise it is the `icl8` image in the 8-bit system palette, with its
-`ICN#` mask.
+`ICN#` mask: the family's own two where it has no `il32`, as with many in
+System Resources, else the two resources of that ID.
 
 **Where 8.5 keeps them.** The generic icons live in System Resources, new in
 8.5, as `icns` under the System file's IDs. The System file keeps 8.1's
@@ -226,7 +242,11 @@ below come from the files the Resource column names.
 the core's other 1-bit icons, as `ICN#`/`icl8` and as `icns`. In
 `platinumIconShadows.test.ts`, `FROM_RESOURCES` compares each file below with
 the core art it names, and `NO_85_CAPTURE` lists the icons with no match on
-the disk.
+the disk. The files `bin/systemIcons85.ts` lists (`SYSTEM_ICONS_85`, the last
+55 rows below) are written by two scripts: `bin/dump-85-resources.py` reads the
+disk image, and `bin/export-85-icons.mjs` writes each picture as the core's file
+and as the reference here. With `--check` the second writes nothing and
+verifies both files of each of those rows against the disk.
 
 | File | Resource (System Folder) | Core art |
 | --- | --- | --- |
@@ -278,6 +298,61 @@ the disk.
 | `system-resources-icns-3983.png` | `System Resources`, `icns` -3983 | `assets/img/icons/system/folders/system.png` |
 | `system-resources-icns-3955.png` | `System Resources`, `icns` -3955 | `assets/img/icons/system/folders/text_encodings.png` |
 | `system-resources-icns-3945.png` | `System Resources`, `icns` -3945 | `assets/img/icons/system/folders/utilities.png` |
+| `system-resources-icns-3994.png` | `System Resources`, `icns` -3994 | `assets/img/icons/system/folders/private.png` |
+| `system-resources-icns-3980.png` | `System Resources`, `icns` -3980 | `assets/img/icons/system/folders/owned.png` |
+| `system-resources-icns-3979.png` | `System Resources`, `icns` -3979 | `assets/img/icons/system/folders/drop-box.png` |
+| `system-resources-icns-3978.png` | `System Resources`, `icns` -3978 | `assets/img/icons/system/folders/shared.png` |
+| `system-resources-icns-3975.png` | `System Resources`, `icns` -3975 | `assets/img/icons/system/folders/print-monitor.png` |
+| `system-resources-icns-3964.png` | `System Resources`, `icns` -3964 | `assets/img/icons/system/folders/recent-servers.png` |
+| `system-resources-icns-3963.png` | `System Resources`, `icns` -3963 | `assets/img/icons/system/folders/read-me.png` |
+| `system-resources-icns-3961.png` | `System Resources`, `icns` -3961 | `assets/img/icons/system/folders/sounds.png` |
+| `system-resources-icns-3959.png` | `System Resources`, `icns` -3959 | `assets/img/icons/system/folders/scripting-additions.png` |
+| `system-resources-icns-3958.png` | `System Resources`, `icns` -3958 | `assets/img/icons/system/folders/internet-plug-ins.png` |
+| `system-resources-icns-3957.png` | `System Resources`, `icns` -3957 | `assets/img/icons/system/folders/language-support.png` |
+| `system-resources-icns-3956.png` | `System Resources`, `icns` -3956 | `assets/img/icons/system/folders/shared-libraries.png` |
+| `system-resources-icns-3954.png` | `System Resources`, `icns` -3954 | `assets/img/icons/system/folders/printer-drivers.png` |
+| `system-resources-icns-3953.png` | `System Resources`, `icns` -3953 | `assets/img/icons/system/folders/printer-descriptions.png` |
+| `system-resources-icns-3952.png` | `System Resources`, `icns` -3952 | `assets/img/icons/system/folders/voices.png` |
+| `system-resources-icns-3951.png` | `System Resources`, `icns` -3951 | `assets/img/icons/system/folders/control-panels-disabled.png` |
+| `system-resources-icns-3950.png` | `System Resources`, `icns` -3950 | `assets/img/icons/system/folders/extensions-disabled.png` |
+| `system-resources-icns-3949.png` | `System Resources`, `icns` -3949 | `assets/img/icons/system/folders/startup-items-disabled.png` |
+| `system-resources-icns-3948.png` | `System Resources`, `icns` -3948 | `assets/img/icons/system/folders/shutdown-items-disabled.png` |
+| `system-resources-icns-3947.png` | `System Resources`, `icns` -3947 | `assets/img/icons/system/folders/system-extensions-disabled.png` |
+| `system-resources-icns-3812.png` | `System Resources`, `icns` -3812 | `assets/img/icons/system/folders/workgroup.png` |
+| `system-resources-icns-3811.png` | `System Resources`, `icns` -3811 | `assets/img/icons/system/folders/user.png` |
+| `system-icns-3773.png` | `System`, `icns` -3773 | `assets/img/icons/system/folders/applications-protected.png` |
+| `system-resources-icns-20724.png` | `System Resources`, `icns` -20724 | `assets/img/icons/system/folders/speakable-items.png` |
+| `system-resources-icns-20723.png` | `System Resources`, `icns` -20723 | `assets/img/icons/system/folders/appearance.png` |
+| `system-resources-icns-3805.png` | `System Resources`, `icns` -3805 | `assets/img/icons/system/folders/suitcase-desk-accessory.png` |
+| `system-resources-icns-3804.png` | `System Resources`, `icns` -3804 | `assets/img/icons/system/folders/suitcase-font.png` |
+| `system-resources-icns-3991.png` | `System Resources`, `icns` -3991 | `assets/img/icons/system/files/desk-accessory.png` |
+| `system-resources-icns-3969.png` | `System Resources`, `icns` -3969 | `assets/img/icons/system/files/mover-object.png` |
+| `system-resources-icns-3967.png` | `System Resources`, `icns` -3967 | `assets/img/icons/system/files/shared-library.png` |
+| `system-resources-icns-3850.png` | `System Resources`, `icns` -3850 | `assets/img/icons/system/files/component.png` |
+| `system-resources-icns-3824.png` | `System Resources`, `icns` -3824 | `assets/img/icons/system/files/control-panel.png` |
+| `system-resources-icns-3808.png` | `System Resources`, `icns` -3808 | `assets/img/icons/system/files/font-true-type.png` |
+| `system-resources-icns-3807.png` | `System Resources`, `icns` -3807 | `assets/img/icons/system/files/font-bitmap.png` |
+| `system-resources-icns-3806.png` | `System Resources`, `icns` -3806 | `assets/img/icons/system/files/keyboard-layout.png` |
+| `system-resources-icns-3803.png` | `System Resources`, `icns` -3803 | `assets/img/icons/system/files/clipping-sound.png` |
+| `system-resources-icns-3802.png` | `System Resources`, `icns` -3802 | `assets/img/icons/system/files/clipping-text.png` |
+| `system-resources-icns-3801.png` | `System Resources`, `icns` -3801 | `assets/img/icons/system/files/clipping-picture.png` |
+| `system-resources-icns-3800.png` | `System Resources`, `icns` -3800 | `assets/img/icons/system/files/clipping.png` |
+| `system-resources-icns-3831.png` | `System Resources`, `icns` -3831 | `assets/img/icons/system/drives/floppy-apple-ii.png` |
+| `system-resources-icns-3817.png` | `System Resources`, `icns` -3817 | `assets/img/icons/system/drives/removable.png` |
+| `system-resources-icns-20800.png` | `System Resources`, `icns` -20800 | `assets/img/icons/system/drives/disk-image.png` |
+| `system-resources-icns-20799.png` | `System Resources`, `icns` -20799 | `assets/img/icons/system/drives/pc-card.png` |
+| `system-resources-icns-20727.png` | `System Resources`, `icns` -20727 | `assets/img/icons/system/network/apple-talk-zone.png` |
+| `system-resources-icns-20795.png` | `System Resources`, `icns` -20795 | `assets/img/icons/system/network/ftp-server.png` |
+| `system-resources-icns-20793.png` | `System Resources`, `icns` -20793 | `assets/img/icons/system/network/afp-server.png` |
+| `system-resources-icns-20731.png` | `System Resources`, `icns` -20731 | `assets/img/icons/system/network/ip-file-server.png` |
+| `system-resources-icns-20726.png` | `System Resources`, `icns` -20726 | `assets/img/icons/system/network/apple-talk.png` |
+| `system-resources-icns-20739.png` | `System Resources`, `icns` -20739 | `assets/img/icons/system/network/location-generic.png` |
+| `system-resources-icns-20738.png` | `System Resources`, `icns` -20738 | `assets/img/icons/system/network/location-news.png` |
+| `system-resources-icns-20737.png` | `System Resources`, `icns` -20737 | `assets/img/icons/system/network/location-mail.png` |
+| `system-resources-icns-20736.png` | `System Resources`, `icns` -20736 | `assets/img/icons/system/network/location-file.png` |
+| `system-resources-icns-20735.png` | `System Resources`, `icns` -20735 | `assets/img/icons/system/network/location-apple-share.png` |
+| `system-resources-icns-20734.png` | `System Resources`, `icns` -20734 | `assets/img/icons/system/network/location-ftp.png` |
+| `system-resources-icns-20733.png` | `System Resources`, `icns` -20733 | `assets/img/icons/system/network/location-http.png` |
 
 ## `screenshots/zoom-rects/mac-os-8.5/`
 
@@ -337,6 +412,7 @@ colors.
 | `figure-3-5-alert.png` | p.62, Figure 3-5, "An alert box" (a fixed, non-movable alert), in the lifted palette: 375 x 111, the window 374 x 110. No title bar: right inside the black border, Figure 3-4's two rings around the contents, pixel for pixel ("a red border around the placard which forms the content region"), as Mac OS 8.1's Finder draws it (`../mac-os-8.1/platinum-81-finder-startup-disk-alert.png`). Platinum's fixed alert draws it (story 0236-2f8) |
 | `figure-3-6-note-alert.png` | p.62, Figure 3-6, "A note alert box", a movable alert box in the screen's palette: 375 x 132, Figure 3-4's frame role for role, in the colors Mac OS 8.1 draws: the light red #FF9999, the dark red #FF6666, the inner ring's shadow #999999, the title bar's face #FFCCCC, its stripes six white rows (window rows 4, 6, ... 14, x 5 to the right border - 6) over six #FF6666 rows (5, 7, ... 15, x 6 to the right border - 5), and the window's face #DDDDDD. The reference for Platinum's alert frame and stripe colors (the error red mixed with white 60%, 40% and 80%, `--color-system-04` with black 10%; story 0236-2f8) |
 | `figure-3-8-stop-alert.png` | p.64, Figure 3-8, "A stop alert box", in the screen's palette: 375 x 138, the window 374 x 137, Figure 3-6's frame and colors on a taller box |
+| `draft-1996-figure-2-zoom-boxes.png` | The 1996 draft's p.7, Figure 2, "Horizontal and vertical zoom boxes": 177 x 21, the standard, the vertical and the horizontal zoom box, each plain and then pressed, on a title bar's face. The boxes' 11-pixel frames are on rows 5-15, at x 5-15 and 31-41 (standard), 68-78 and 95-105 (vertical), 133-143 and 160-170 (horizontal). Each line has the color of the box's frame (#2D2D2D here for #222222, as the PDF renders it), plain and pressed. The vertical box has one line across its whole nine-pixel interior and the horizontal box one down it, with 3 pixels before the line and 5 after; the standard box's two lines have 5 before them and 3 after. The reference for Platinum's two one-direction zoom glyphs (`platinum-zoom-glyph-vertical` and `-horizontal`, `src/styles/_mixins.scss`; `zoomGlyphs.css.test.ts`). The 1997 edition's Figure 5-8 (p.105), "Vertical and horizontal zoom boxes", has its caption and its labels and no picture |
 | `draft-1996-figure-9-movable-alert.png` | The 1996 draft's p.13, Figure 9, "Movable alert box design": a stop alert, 378 x 136 (the window one pixel in from the image's edge). The same frame as Figure 3-4, pixel for pixel, in the draft's palette (#FFACAA, #FF7F7A, #FFD7D6) |
 
 ## `screenshots/easy-open/`

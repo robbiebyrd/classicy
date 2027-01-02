@@ -341,6 +341,7 @@ export * from "./SystemFolder/SystemResources/SchemaForm/ClassicySchemaForm";
 export * from "./SystemFolder/SystemResources/SchemaForm/ClassicySchemaFormFields";
 export * from "./SystemFolder/SystemResources/ScrollArea/ClassicyScrollArea";
 export * from "./SystemFolder/SystemResources/ScrollArea/ClassicyScrollAreaMetrics";
+export * from "./SystemFolder/SystemResources/ScrollArea/ClassicyScrollArrows";
 export * from "./SystemFolder/SystemResources/ScrollArea/useClassicyFitsScrollBars";
 export * from "./SystemFolder/SystemResources/Separator/ClassicySeparator";
 export * from "./SystemFolder/SystemResources/Session/ClassicySessionElsewhere";
@@ -370,6 +371,7 @@ export * from "./SystemFolder/SystemResources/Window/ClassicyWindowActiveContext
 export * from "./SystemFolder/SystemResources/Window/ClassicyWindowContext";
 export * from "./SystemFolder/SystemResources/Window/ClassicyWindowDragFeedback";
 export * from "./SystemFolder/SystemResources/Window/ClassicyWindowFrame";
+export * from "./SystemFolder/SystemResources/Window/ClassicyWindowKind";
 export * from "./SystemFolder/SystemResources/Window/ClassicyWindowMaximize";
 export * from "./SystemFolder/SystemResources/Window/ClassicyWindowMenuBar";
 export * from "./SystemFolder/SystemResources/Window/ClassicyWindowOutline";

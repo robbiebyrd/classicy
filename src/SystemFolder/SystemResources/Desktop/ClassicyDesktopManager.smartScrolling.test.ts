@@ -34,6 +34,20 @@ describe("classicyDesktopEventHandler — ClassicyDesktopSetSmartScrolling", () 
 		expect(ds.System.Manager.Appearance.smartScrolling).toBe(true);
 	});
 
+	it("keeps the choice in step", () => {
+		const ds = makeStore(true);
+		classicyDesktopEventHandler(ds, {
+			type: "ClassicyDesktopSetSmartScrolling",
+			smartScrolling: false,
+		});
+		expect(ds.System.Manager.Appearance.scrollArrows).toBe("single");
+		classicyDesktopEventHandler(ds, {
+			type: "ClassicyDesktopSetSmartScrolling",
+			smartScrolling: true,
+		});
+		expect(ds.System.Manager.Appearance.scrollArrows).toBe("together");
+	});
+
 	it("ignores a non-boolean payload", () => {
 		const ds = makeStore(true);
 		classicyDesktopEventHandler(ds, {

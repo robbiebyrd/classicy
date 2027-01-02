@@ -21,6 +21,14 @@ export type ClassicyWindowResizeResult = {
 	position: [number, number];
 };
 
+/** Whether a grow box in `corner` moves the window's left edge, and its top. */
+const growBoxFlips = (
+	corner: ClassicyAppearanceLayout["window"]["growBoxCorner"],
+): [boolean, boolean] => [
+	corner === "bottom-left" || corner === "top-left",
+	corner === "top-right" || corner === "top-left",
+];
+
 /**
  * The size and position for a resize drag whose grow box sits in `corner`.
  * The corner opposite the grow box is the anchor: the size is the pointer's
@@ -29,6 +37,13 @@ export type ClassicyWindowResizeResult = {
  * the window's bounding rect at the start of the gesture and `chrome` its
  * frame padding plus border (`classicyWindowChromeSize`), which the rect
  * includes but the applied size does not.
+ *
+ * `fudge` is one number, the inset of both axes, or a pair, `[x, y]`, for a
+ * window whose grow box sits at a different distance from the content's
+ * corner on each axis. The pair `computeClassicyWindowGrabOffset` returns is
+ * the one `ClassicyWindow` passes under `layout.window.resizeOffset: "grab"`:
+ * the window then keeps its size at the press and follows the pointer by its
+ * travel, wherever in the grow box it was pressed.
  *
  * On an axis whose grow box moves the window's left or top edge, two limits
  * keep the anchor fixed through the release:
@@ -81,7 +96,7 @@ export const computeClassicyWindowResize = (
 	rect: ClassicyWindowRect,
 	pointer: [number, number],
 	chrome: [number, number],
-	fudge = CLASSICY_WINDOW_RESIZE_FUDGE,
+	fudge: number | readonly [number, number] = CLASSICY_WINDOW_RESIZE_FUDGE,
 	minimum: [number, number] = [0, 0],
 	floor: [number, number] = [0, 0],
 	smallest: [number, number] = [0, 0],
@@ -91,22 +106,20 @@ export const computeClassicyWindowResize = (
 	],
 	ceiling: [number, number] = [Infinity, Infinity],
 ): ClassicyWindowResizeResult => {
-	const flipped = [
-		corner === "bottom-left" || corner === "top-left",
-		corner === "top-right" || corner === "top-left",
-	];
+	const flipped = growBoxFlips(corner);
 	const near = [rect.left, rect.top];
 	const far = [rect.right, rect.bottom];
 	const size: [number, number] = [0, 0];
 	const position: [number, number] = [rect.left, rect.top];
 	for (const i of [0, 1]) {
 		const anchor = flipped[i] ? far[i] : near[i];
+		const inset = typeof fudge === "number" ? fudge : fudge[i];
 		// Past the anchor the size is the smallest, never the distance the
 		// other way: 8.1's GrowWindow stops the outline at the window's
 		// smallest size however far past it the pointer goes.
 		size[i] =
 			Math.max(0, flipped[i] ? anchor - pointer[i] : pointer[i] - anchor) +
-			fudge;
+			inset;
 		if (flipped[i] && anchor - (size[i] + chrome[i]) < floor[i]) {
 			size[i] = anchor - chrome[i] - floor[i];
 		}
@@ -131,6 +144,35 @@ export const computeClassicyWindowResize = (
 		position[i] = anchor - (Math.max(size[i], minimum[i]) + chrome[i]);
 	}
 	return { size, position };
+};
+
+/**
+ * How far a press on the grow box in `corner` is from the content size it
+ * grabs: per axis, `size` less the pointer's distance from the anchored
+ * corner. Passed to `computeClassicyWindowResize` as its `fudge`, it gives
+ * `size` back while the pointer has not moved, so the window does not jump
+ * when its grow box is pressed. `rect` is the window's bounding rect at the
+ * press and `size` its content size then. The offset is negative where the
+ * pointer is farther from the anchor than the content is long, as it is in a
+ * thick frame.
+ */
+export const computeClassicyWindowGrabOffset = (
+	corner: ClassicyAppearanceLayout["window"]["growBoxCorner"],
+	rect: ClassicyWindowRect,
+	pointer: readonly [number, number],
+	size: readonly [number, number],
+): [number, number] => {
+	const flipped = growBoxFlips(corner);
+	const near = [rect.left, rect.top];
+	const far = [rect.right, rect.bottom];
+	const offset: [number, number] = [0, 0];
+	for (const i of [0, 1]) {
+		const anchor = flipped[i] ? far[i] : near[i];
+		offset[i] =
+			size[i] -
+			Math.max(0, flipped[i] ? anchor - pointer[i] : pointer[i] - anchor);
+	}
+	return offset;
 };
 
 /**

@@ -20,6 +20,7 @@ import type {
 	ClassicyPatternOrigin,
 	ClassicyPatternOriginComponent,
 	ClassicyPatternOriginElements,
+	ClassicyScrollArrows,
 } from "./ClassicyAppearanceDefaults";
 import {
 	CLASSICY_FALLBACK_APPEARANCE_PACKAGE,
@@ -31,9 +32,11 @@ import {
 export {
 	CLASSICY_DEFAULT_APPEARANCE_PACKAGE_ID,
 	CLASSICY_PATTERN_ORIGIN_COMPONENTS,
+	CLASSICY_SCROLL_ARROWS,
 	type ClassicyPatternOrigin,
 	type ClassicyPatternOriginComponent,
 	type ClassicyPatternOriginElements,
+	type ClassicyScrollArrows,
 } from "./ClassicyAppearanceDefaults";
 export {
 	CLASSICY_FALLBACK_APPEARANCE_PACKAGE,
@@ -100,6 +103,22 @@ export type ClassicyAppearanceLayout = {
 		 * package with `ClassicyDesktop`'s `windowDragFeedback`.
 		 */
 		dragFeedback?: "outline" | "live";
+		/**
+		 * What a grow-box resize adds to the pointer's distance from the
+		 * anchored corner (the one opposite the grow box) to get the window's
+		 * content size. Optional. `"inset"` (the default, so a package that
+		 * declares nothing keeps it): `--window-resize-inset` on both axes,
+		 * wherever in the grow box the press was, so the window's first move
+		 * takes up any difference between that inset and the frame. `"grab"`:
+		 * the offset of the press itself, measured on each axis when the grow
+		 * box is pressed (`computeClassicyWindowGrabOffset`), so the window
+		 * does not jump when a resize starts and its corner keeps its distance
+		 * from the pointer; for a package whose frame is thick or differs from
+		 * window to window. `--window-resize-inset` is not used then. Sizing by
+		 * a frame edge (`frameEdges`) or the keyboard is the same under either
+		 * value.
+		 */
+		resizeOffset?: "inset" | "grab";
 		/**
 		 * Where the Finder's own alerts open (`ClassicyAlert`'s
 		 * `position="finderAlert"`: Empty Trash, Reset PRAM, its refusal
@@ -224,6 +243,23 @@ export type ClassicyAppearanceLayout = {
 		 * `utilityTitle`).
 		 */
 		utilityTitle?: boolean;
+		/**
+		 * Whether the package draws pop-up windows: a window docked at the
+		 * desktop's bottom edge, its title a tab that opens and closes it.
+		 * Optional. Absent or `false`: it draws none, and a window that asks
+		 * to be one is a document window in every respect. `true`: such a
+		 * window is a pop-up window, and the package's stylesheet draws its
+		 * tab, its frame and its grow boxes.
+		 */
+		popup?: boolean;
+		/**
+		 * Whether the package draws a utility window's title bar down its left
+		 * side. Optional. Absent or `false`: the bar is on top, whatever side
+		 * the window asks for. `true`: a utility window that asks for the left
+		 * has its bar there, with no title text, and the package's stylesheet
+		 * draws it. A document or modal window's bar is always on top.
+		 */
+		sideTitleBar?: boolean;
 	};
 	menuBar: {
 		placement: "screen" | "window";
@@ -447,6 +483,24 @@ export type ClassicyAppearanceLayout = {
 		 * that `liveSnapBack` lets snap back.
 		 */
 		snapBackScale?: { across: number; along: number };
+		/**
+		 * Whether the package draws small scroll bars. Absent or `false`:
+		 * nothing is marked small, a request for small bars is ignored, and a
+		 * utility window keeps the bars it has without this key. `true`: a
+		 * window or a scroll area that asks for small bars, and a utility
+		 * window that asks for nothing, are marked small, and the package's
+		 * stylesheet sets the small bar's thickness and its arrow's size.
+		 */
+		small?: boolean;
+		/**
+		 * The arrow layouts the package draws (`CLASSICY_SCROLL_ARROWS`), at
+		 * least one and none twice: `"single"`, one arrow at each end of a
+		 * bar; `"together"`, the pair at one end; `"double"`, a pair at each
+		 * end. The person chooses among those listed, and the first is drawn
+		 * while their choice is not in the list. Absent: `"single"` alone, so
+		 * there is nothing to choose.
+		 */
+		arrows?: readonly ClassicyScrollArrows[];
 	};
 	/**
 	 * Where the patterns a package fills its parts with are laid from, by

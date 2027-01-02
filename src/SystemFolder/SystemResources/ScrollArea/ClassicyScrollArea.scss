@@ -96,13 +96,23 @@
 }
 
 // Arrangement: the arrows at either end of the track (the browser's split
-// arrows). A package groups them by reordering.
+// arrows). A package groups them by reordering. The twins, drawn only for a
+// pair of arrows at each end, sit between the arrows and the track, each
+// beside the arrow of the other direction; a package may reorder them too.
 [data-classicy-part="scroll-arrow-start"] {
   order: 10;
 }
 
+[data-classicy-part="scroll-arrow-end-twin"] {
+  order: 12;
+}
+
 [data-classicy-part="scroll-track"] {
   order: 20;
+}
+
+[data-classicy-part="scroll-arrow-start-twin"] {
+  order: 28;
 }
 
 [data-classicy-part="scroll-arrow-end"] {

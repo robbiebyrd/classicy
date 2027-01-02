@@ -1,4 +1,8 @@
 import { type ChangeEvent, useCallback, useMemo, useRef } from "react";
+import {
+	CLASSICY_SCROLL_ARROWS,
+	type ClassicyScrollArrows,
+} from "@/Appearance/ClassicyAppearanceDefaults";
 import { useClassicyAsset } from "@/Appearance/ClassicyAssetRegistry";
 import type { ClassicyAssetSource } from "@/Appearance/ClassicyAssetSource";
 import { ClassicyButton } from "@/SystemFolder/SystemResources/Button/ClassicyButton";
@@ -15,6 +19,13 @@ const CLASSICY_UI_SCALE_OPTIONS: { value: string; label: string }[] = [
 	{ value: "1.5", label: "150%" },
 ];
 
+/** What the scroll arrow menu calls each layout a package may draw. */
+const SCROLL_ARROWS_LABELS: Record<ClassicyScrollArrows, string> = {
+	single: "One at each end",
+	together: "Both at one end (Smart Scrolling)",
+	double: "Both at each end",
+};
+
 interface ThemesTabProps {
 	/**
 	 * The active Appearance Package's icon (`ClassicyAppearancePackage.icon`),
@@ -26,8 +37,14 @@ interface ThemesTabProps {
 	themesList: { value: string; label: string }[] | undefined;
 	switchTheme: (e: ChangeEvent<HTMLSelectElement>) => void;
 	activeThemeId: string;
-	smartScrolling: boolean;
-	toggleSmartScrolling: (checked: boolean) => void;
+	/** The scroll arrow layout drawn (`resolveClassicyScrollArrows`). */
+	scrollArrows: ClassicyScrollArrows;
+	/**
+	 * The arrow layouts the active package draws (its layout's
+	 * `scrollBar.arrows`), in its order. The menu is shown for two or more.
+	 */
+	scrollArrowLayouts: readonly ClassicyScrollArrows[];
+	setScrollArrows: (arrows: ClassicyScrollArrows) => void;
 	doubleClickTitleToCollapse: boolean;
 	toggleDoubleClickTitleToCollapse: (checked: boolean) => void;
 	/** The whole-interface scale factor (#365); 1 is life size. */
@@ -59,8 +76,9 @@ export const useThemesTab = ({
 	themesList,
 	switchTheme,
 	activeThemeId,
-	smartScrolling,
-	toggleSmartScrolling,
+	scrollArrows,
+	scrollArrowLayouts,
+	setScrollArrows,
 	doubleClickTitleToCollapse,
 	toggleDoubleClickTitleToCollapse,
 	uiScale,
@@ -140,17 +158,29 @@ export const useThemesTab = ({
 							)}
 						</div>
 					)}
-					{/* Mac OS 8 Appearance "Options" tab: Smart Scrolling groups both
-					    scroll arrows at the end of each bar; off splits them to
-					    opposite ends. */}
-					<ClassicyCheckbox
-						id={"appearance_smart_scrolling"}
-						label={"Smart Scrolling (arrows together)"}
-						checked={smartScrolling}
-						onClickFunc={toggleSmartScrolling}
-					/>
-					{/* Its Options-tab neighbor: a title-bar double-click collapses
-					    the window (WindowShade) when on. */}
+					{/* The scroll arrow layouts the package draws; Mac OS 8's
+					    Appearance "Options" tab offers its two as the Smart
+					    Scrolling check box. */}
+					{scrollArrowLayouts.length > 1 && (
+						<ClassicyPopUpMenu
+							id={"appearance_scroll_arrows"}
+							label={"Scroll arrows:"}
+							labelPosition="left"
+							options={scrollArrowLayouts.map((value) => ({
+								value,
+								label: SCROLL_ARROWS_LABELS[value],
+							}))}
+							onChangeFunc={(e) => {
+								const chosen = CLASSICY_SCROLL_ARROWS.find(
+									(arrows) => arrows === e.currentTarget.value,
+								);
+								if (chosen) setScrollArrows(chosen);
+							}}
+							selected={scrollArrows}
+						/>
+					)}
+					{/* Smart Scrolling's Options-tab neighbor: a title-bar
+					    double-click collapses the window (WindowShade) when on. */}
 					<ClassicyCheckbox
 						id={"appearance_double_click_title_to_collapse"}
 						label={"Double-click title bar to collapse windows"}
@@ -176,8 +206,9 @@ export const useThemesTab = ({
 			themesList,
 			switchTheme,
 			activeThemeId,
-			smartScrolling,
-			toggleSmartScrolling,
+			scrollArrows,
+			scrollArrowLayouts,
+			setScrollArrows,
 			doubleClickTitleToCollapse,
 			toggleDoubleClickTitleToCollapse,
 			uiScale,

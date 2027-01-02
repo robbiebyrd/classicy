@@ -1,6 +1,7 @@
 import path from "node:path";
 import * as sass from "sass";
 import { describe, expect, it } from "vitest";
+import { cssDeclarations, parseCssRules } from "@/__tests__/compiledCss";
 
 const css = sass.compile(
 	path.resolve(import.meta.dirname, "ClassicyApplicationSwitcher.scss"),
@@ -98,15 +99,37 @@ describe("the Application Switcher's stylesheet", () => {
 	// Integration review G round 3, F2: collapsed across, the palette took a
 	// utility window's collapsed height, a bar across the top, which cut off
 	// the zoom and collapse boxes at its side bar's bottom: it could not be
-	// expanded from them. It keeps its height and shows its side bar alone.
+	// expanded from them. It keeps its height and shows its side bar alone,
+	// as every side-titled utility window does: the window's sheet says so.
 	it("keeps a collapsed horizontal palette's height and shows its side bar alone", () => {
-		const collapsed = declarations(
-			".classicyWindow.classicyWindowUtility.classicyApplicationSwitcherHorizontal.collapsed",
+		const rules = parseCssRules(
+			sass.compile(
+				path.resolve(
+					import.meta.dirname,
+					"../../SystemResources/Window/ClassicyWindow.scss",
+				),
+				{ style: "expanded" },
+			).css,
 		);
-		expect(collapsed.height).toBe("auto");
-		const contents = declarations(
-			".classicyWindow.classicyWindowUtility.classicyApplicationSwitcherHorizontal.collapsed > .classicyWindowContents",
-		);
-		expect(contents["max-width"]).toBe("0");
+		const collapsed =
+			".classicyWindow.classicyWindowUtility.classicyWindowUtilitySide.collapsed";
+		expect(cssDeclarations(rules, collapsed).height).toBe("auto");
+		expect(
+			cssDeclarations(rules, `${collapsed} > .classicyWindowContents`)[
+				"max-width"
+			],
+		).toBe("0");
+	});
+
+	it("holds no side bar layout of its own", () => {
+		expect(
+			parseCssRules(css)
+				.filter(
+					({ selectors, body }) =>
+						selectors.some((s) => s.includes(".classicyWindowTitleBar")) &&
+						/(^|\n)flex-direction:/.test(body),
+				)
+				.map(({ selectors }) => selectors.join(", ")),
+		).toEqual([]);
 	});
 });

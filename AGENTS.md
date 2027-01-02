@@ -12,7 +12,7 @@ desktop, windows, menus, controls, apps, file system and saved state; each
 look is an Appearance Package a host imports once at its entry. With no
 package registered the core draws only a stop screen.
 
-It is a pnpm workspace of five packages, all released at one version:
+It is a pnpm workspace of six packages, all released at one version:
 
 | Package | Path | What it is |
 |---|---|---|
@@ -21,6 +21,7 @@ It is a pnpm workspace of five packages, all released at one version:
 | `@classicy/appearance-system7` | `packages/appearance/system7` | System 7.5, black and white and color ([guide](packages/appearance/system7/AGENTS.md)) |
 | `@classicy/appearance-windows98` | `packages/appearance/windows98` | Windows 95/98 and its shell ([guide](packages/appearance/windows98/AGENTS.md)) |
 | `create-classicy` | `packages/create-classicy` | The `npm create classicy` scaffolder ([guide](packages/create-classicy/AGENTS.md)) |
+| `@classicy/kaleidoscope-converter` | `packages/kaleidoscope-converter` | A command that converts a Kaleidoscope scheme into an Appearance Package ([guide](packages/kaleidoscope-converter/AGENTS.md)) |
 
 `example/` is a Vite app that consumes the workspace packages; `storybook/`
 is the component showcase. The full overview, with how the workspace wires
@@ -49,7 +50,12 @@ pnpm build:storybook      # Build static Storybook to storybook/storybook-static
 pnpm parity:shoot / parity:app / parity:compare   # Visual parity (AE) checks: bin/parity/README.md
 pnpm --filter create-classicy exec vitest run   # create-classicy's tests only
 pnpm --filter create-classicy check:template    # scaffold, install from npm and build each template
-pnpm sync:versions        # Set every packages/appearance/*/package.json and create-classicy's to the root's version (after merging a main that bumped it; --check only reports)
+pnpm --filter @classicy/kaleidoscope-converter run test       # the converter's tests only (its two vitest projects)
+pnpm --filter @classicy/kaleidoscope-converter build          # its tsc build + its check of dist (needs no other package built)
+pnpm --filter @classicy/kaleidoscope-converter check:pixels   # by hand: a converted package in a browser, pixel for pixel (build:source first)
+pnpm --filter @classicy/kaleidoscope-converter check:schemes  # by hand: convert Scriptoscope's 18 example schemes (network)
+pnpm --filter @classicy/kaleidoscope-converter check:host     # by hand: a new Vite host builds with a converted package (network; build:source first)
+pnpm sync:versions        # Set every packages/appearance/*/package.json, create-classicy's and the converter's to the root's version (after merging a main that bumped it; --check only reports)
 ```
 
 CI runs five checks on every pull request and push to `main`; run them

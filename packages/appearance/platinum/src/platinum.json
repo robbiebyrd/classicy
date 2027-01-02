@@ -149,7 +149,10 @@
 			},
 			"scrollbar": {
 				"thumbGripWidth": 7,
-				"thumbGripHeight": 8
+				"thumbGripHeight": 8,
+				"smallSize": 11,
+				"smallThumbGripWidth": 5,
+				"smallThumbGripHeight": 6
 			},
 			"hyperCard": {
 				"fontSize": 11,
@@ -2237,7 +2240,9 @@
 			"growBoxCorner": "bottom-right",
 			"dragFeedback": "outline",
 			"centering": "wholePixel",
-			"finderAlerts": "finderMovable"
+			"finderAlerts": "finderMovable",
+			"sideTitleBar": true,
+			"popup": true
 		},
 		"menuBar": {
 			"placement": "screen"
@@ -2252,7 +2257,9 @@
 			"kind": "navigation"
 		},
 		"scrollBar": {
-			"listFitsBars": "shown"
+			"listFitsBars": "shown",
+			"small": true,
+			"arrows": ["together", "single"]
 		}
 	},
 	"knobs": {
@@ -2518,6 +2525,24 @@
 				"min": 3,
 				"max": 32,
 				"default": 8
+			},
+			"smallSize": {
+				"label": "Small bar size (across the bar)",
+				"min": 7,
+				"max": 32,
+				"default": 11
+			},
+			"smallThumbGripWidth": {
+				"label": "Small thumb grip width (across the bar)",
+				"min": 3,
+				"max": 32,
+				"default": 5
+			},
+			"smallThumbGripHeight": {
+				"label": "Small thumb grip height (along the bar)",
+				"min": 3,
+				"max": 32,
+				"default": 6
 			}
 		}
 	},

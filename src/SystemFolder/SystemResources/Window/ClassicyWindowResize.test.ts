@@ -4,6 +4,7 @@ import {
 	type ClassicyWindowRect,
 	type ClassicyWindowSizingEdges,
 	computeClassicyWindowEdgeResize,
+	computeClassicyWindowGrabOffset,
 	computeClassicyWindowResize,
 } from "@/SystemFolder/SystemResources/Window/ClassicyWindowResize";
 import { CLASSICY_WINDOW_RESIZE_FUDGE } from "@/SystemFolder/SystemResources/Window/ClassicyWindowResize.internal";
@@ -378,6 +379,110 @@ describe("computeClassicyWindowResize's ceiling", () => {
 				[Number.POSITIVE_INFINITY, 80],
 			),
 		).toEqual({ size: [215, 0], position: [100, 100] }));
+});
+
+// A window with a thick frame, whose content is 300 x 200 (the rect less the
+// chrome): the case one inset for both axes gets wrong.
+const thickRect: ClassicyWindowRect = {
+	left: 100,
+	top: 100,
+	right: 408,
+	bottom: 345,
+};
+const thickChrome: [number, number] = [8, 45];
+
+describe("computeClassicyWindowResize's inset", () => {
+	it("takes one inset per axis", () =>
+		expect(
+			computeClassicyWindowResize(
+				"bottom-right",
+				thickRect,
+				[445, 361],
+				thickChrome,
+				[0, 8],
+			).size,
+		).toEqual([345, 269]));
+
+	it("reads one number as the inset of both axes", () =>
+		expect(
+			computeClassicyWindowResize(
+				"bottom-right",
+				thickRect,
+				[445, 361],
+				thickChrome,
+				5,
+			),
+		).toEqual(
+			computeClassicyWindowResize(
+				"bottom-right",
+				thickRect,
+				[445, 361],
+				thickChrome,
+				[5, 5],
+			),
+		));
+});
+
+describe("computeClassicyWindowGrabOffset", () => {
+	const size: [number, number] = [300, 200];
+
+	// The pointer is 6 px inside the corner that moves.
+	it.each<
+		[
+			"bottom-right" | "bottom-left" | "top-right" | "top-left",
+			[number, number],
+		]
+	>([
+		["bottom-right", [402, 339]],
+		["bottom-left", [106, 339]],
+		["top-right", [402, 106]],
+		["top-left", [106, 106]],
+	])("%s: a grab that has not moved keeps the window's size and place", (corner, pointer) =>
+		expect(
+			computeClassicyWindowResize(
+				corner,
+				thickRect,
+				pointer,
+				thickChrome,
+				computeClassicyWindowGrabOffset(corner, thickRect, pointer, size),
+			),
+		).toEqual({ size: [300, 200], position: [100, 100] }));
+
+	it("returns a negative offset when the pointer is past the content", () =>
+		expect(
+			computeClassicyWindowGrabOffset(
+				"bottom-right",
+				thickRect,
+				[402, 339],
+				size,
+			),
+		).toEqual([-2, -39]));
+
+	it("follows the pointer by its travel", () =>
+		expect(
+			computeClassicyWindowResize(
+				"bottom-right",
+				thickRect,
+				[447, 370],
+				thickChrome,
+				computeClassicyWindowGrabOffset(
+					"bottom-right",
+					thickRect,
+					[402, 339],
+					size,
+				),
+			).size,
+		).toEqual([345, 231]));
+
+	it("counts a pointer past the anchored corner as on it", () =>
+		expect(
+			computeClassicyWindowGrabOffset(
+				"bottom-right",
+				thickRect,
+				[90, 90],
+				size,
+			),
+		).toEqual([300, 200]));
 });
 
 // Plan 0020-w98 §5 "Frame-edge sizing" (`layout.window.frameEdges:

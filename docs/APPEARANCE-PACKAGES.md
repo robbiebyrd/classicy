@@ -15,7 +15,7 @@ A package supplies two things:
   too.
 
 This page describes the three packages, how to choose and combine them, and
-where to start if you want to write your own. Three ship with Classicy, at
+where to start if you want to convert a Kaleidoscope scheme or write your own. Three ship with Classicy, at
 the framework's version:
 
 | Package | Look | README |
@@ -155,6 +155,34 @@ You can load one package or all three. These are the rules for doing so:
 - **Display names are display only.** A package may show an app by another
   name or icon (Windows 98 shows HyperCard as ToolBook); ids, action types,
   paths and analytics keep the app's own name.
+
+## Converting a Kaleidoscope scheme
+
+Kaleidoscope was a program that changed how Mac OS looked, and people drew
+many looks for it, called schemes. If you have a scheme file, you can turn it
+into an Appearance Package with one command, run in your host's folder:
+
+```sh
+npx @classicy/kaleidoscope-converter 1138.rsrc
+```
+
+It writes a folder, `classicy-appearance-1138`: a private npm package that you
+install from that folder and import once, like any other look. The package
+draws the scheme's window frames, controls, menus, icons and desktop pattern.
+Where the scheme has the art, that includes the pop-up window, the utility
+window titled down its left side, small scroll bars, and a zoom box that shows
+its direction. A scroll bar can also have a pair of arrows at each end, drawn
+from the scheme's single arrows when it has no art for a pair.
+Platinum draws what the scheme has no art for, so your host needs
+`@classicy/appearance-platinum` too. A report says which parts match the
+scheme exactly and which do not.
+
+The package is yours to use, but its art belongs to the scheme's author, which
+is why it is marked private. Convert the scheme again when you move to a new
+minor version of Classicy.
+
+[The converter's README](../packages/kaleidoscope-converter/README.md) has the
+options, how to read the report, and what a converted look cannot do.
 
 ## Writing a package
 

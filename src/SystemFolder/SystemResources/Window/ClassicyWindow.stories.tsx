@@ -7,6 +7,7 @@ import { mirroredParameters } from "@sb/mirrored";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useRef } from "react";
 import { fn } from "storybook/test";
+import { ClassicyButton } from "@/SystemFolder/SystemResources/Button/ClassicyButton";
 import { ClassicyCheckbox } from "@/SystemFolder/SystemResources/Checkbox/ClassicyCheckbox";
 import { ClassicyPlacard } from "@/SystemFolder/SystemResources/Placard/ClassicyPlacard";
 import { ClassicyWindow } from "./ClassicyWindow";
@@ -153,6 +154,39 @@ export const Utility: Story = {
 							{glyph}
 						</div>
 					))}
+				</div>
+			</ClassicyWindow>
+		</StoryApp>
+	),
+};
+
+/**
+ * A utility window with its title bar down its left side:
+ * `titleBarSide="left"`. The close box is at the top of the bar, the zoom and
+ * collapse boxes at its bottom, and the drag region between them has no title
+ * text. Collapse it: it keeps its height and gives up its width.
+ *
+ * Under a package whose layout has no `window.sideTitleBar`, the same window
+ * draws its bar on top.
+ */
+export const UtilitySideTitleBar: Story = {
+	render: () => (
+		<StoryApp id="storybook.app" name="Storybook">
+			<ClassicyWindow
+				id="utility-side-title-bar"
+				appId="storybook.app"
+				title="Tools"
+				windowType="utility"
+				titleBarSide="left"
+				initialSize={[180, 100]}
+				minimumSize={[120, 0]}
+				idealSize={[260, 160]}
+				initialPosition={[140, 90]}
+			>
+				<div style={{ padding: "0.5em" }}>
+					<ClassicyCheckbox id="side-show-grid" label="Show Grid" checked />
+					<ClassicyCheckbox id="side-snap-to-grid" label="Snap to Grid" />
+					<ClassicyButton onClickFunc={fn()}>Align</ClassicyButton>
 				</div>
 			</ClassicyWindow>
 		</StoryApp>
@@ -357,6 +391,9 @@ export const FixedDialog: Story = {
  * (`full`), only the width (`horizontal`), or only the height (`vertical`).
  * The user's pre-zoom rect is remembered and restored on un-zoom; click the
  * zoom box again to return to it.
+ *
+ * Under Platinum this window's zoom box shows one line down it; the other
+ * packages draw one zoom box, whatever the direction.
  */
 export const HorizontalZoom: Story = {
 	render: () => (
@@ -371,6 +408,32 @@ export const HorizontalZoom: Story = {
 			>
 				<p style={{ padding: "1em" }}>
 					Click the zoom box: this window grows horizontally only.
+				</p>
+			</ClassicyWindow>
+		</StoryApp>
+	),
+};
+
+/**
+ * A window that zooms only in height (`zoomMode="vertical"`). Click the zoom
+ * box again to return to the size it had.
+ *
+ * Under Platinum this window's zoom box shows one line across it; the other
+ * packages draw one zoom box, whatever the direction.
+ */
+export const VerticalZoom: Story = {
+	render: () => (
+		<StoryApp id="storybook.app" name="Storybook">
+			<ClassicyWindow
+				id="vzoom"
+				appId="storybook.app"
+				title="Tall Zoom"
+				zoomMode="vertical"
+				initialSize={[320, 220]}
+				initialPosition={[100, 90]}
+			>
+				<p style={{ padding: "1em" }}>
+					Click the zoom box: this window grows vertically only.
 				</p>
 			</ClassicyWindow>
 		</StoryApp>

@@ -23,7 +23,8 @@
  *   the title bar's line and the scroll bars' lines.
  *
  * The core places the parts; the active package draws them, as it draws the
- * zoom rectangles: `data-classicy-part` `drag-outline`; `grow-outline` (the
+ * zoom rectangles: `data-classicy-part` `drag-outline`, with
+ * `drag-outline-tab` on it for a pop-up window's tab; `grow-outline` (the
  * new frame, its shadow included) and, side by side inside it,
  * `grow-outline-content` (the content region) and `grow-outline-grow-box`
  * (the grow box, at the content's corner). Each carries the desktop's corner
@@ -47,6 +48,8 @@ import { classicyWindowContentRect } from "@/SystemFolder/SystemResources/Window
 export const CLASSICY_WINDOW_OUTLINES_CLASS = "classicyWindowOutlines";
 /** The class of the drag outline. */
 export const CLASSICY_DRAG_OUTLINE_CLASS = "classicyDragOutline";
+/** The class of the tab a pop-up window's drag outline has. */
+export const CLASSICY_DRAG_OUTLINE_TAB_CLASS = "classicyDragOutlineTab";
 /** The class of the grow image's frame. */
 export const CLASSICY_GROW_OUTLINE_CLASS = "classicyGrowOutline";
 /** The class of the grow image's content region. */
@@ -58,6 +61,7 @@ export const CLASSICY_GROW_OUTLINE_GROW_BOX_CLASS =
 /** The `data-classicy-part` of each piece a package draws. */
 export const CLASSICY_WINDOW_OUTLINE_PARTS = Object.freeze({
 	drag: "drag-outline",
+	dragTab: "drag-outline-tab",
 	grow: "grow-outline",
 	growContent: "grow-outline-content",
 	growBox: "grow-outline-grow-box",
@@ -123,16 +127,30 @@ export function measureClassicyWindowOutline(
 	};
 }
 
+/** A pop-up window's tab, as its drag outline draws it. */
+export type ClassicyWindowOutlineTab = {
+	left: number;
+	width: number;
+	height: number;
+};
+
 /** A drawn outline, which follows the gesture until it is removed. */
 export type ClassicyWindowOutlineHandle = {
 	/**
 	 * Draws the outline of the window's border box at `position` (its
 	 * `left`/`top`, counted as the window's own are) and `size` (the border
 	 * box's), or hides it (`null`): the pointer outside the drag's bounds.
+	 * A drag outline given a `tab` is a pop-up window's: `position` and
+	 * `size` are its body's, and the tab, its `left` counted as `position`
+	 * is, stands on the body's top as the part `drag-outline-tab`. The body
+	 * then carries the tab's place from its own corner as
+	 * `--classicy-drag-outline-tab-left` and `-width`, so a package can leave
+	 * the line between the two out.
 	 */
 	place: (
 		position: readonly [number, number] | null,
 		size: readonly [number, number],
+		tab?: ClassicyWindowOutlineTab,
 	) => void;
 	/** Erases it and its layer. */
 	remove: () => void;
@@ -207,6 +225,9 @@ export function startClassicyWindowOutline(
 				);
 	outline.hidden = true;
 	layer.append(outline);
+	// A pop-up window's tab, made when a drag outline is first given one, so
+	// that no other window's outline has the part.
+	let dragTab: HTMLElement | null = null;
 	const [boxWidth, boxHeight] = geometry.growBox;
 	let content: HTMLElement | null = null;
 	let growBox: HTMLElement | null = null;
@@ -236,10 +257,47 @@ export function startClassicyWindowOutline(
 	desktop.append(layer);
 
 	const { ink, offset } = geometry;
+	// The tab on an outline whose corner is at `left`, `top`, or none.
+	const placeTab = (
+		tab: ClassicyWindowOutlineTab | undefined,
+		left: number,
+		top: number,
+	) => {
+		if (kind !== "drag") return;
+		if (!tab) {
+			if (dragTab) dragTab.hidden = true;
+			outline.style.removeProperty("--classicy-drag-outline-tab-left");
+			outline.style.removeProperty("--classicy-drag-outline-tab-width");
+			return;
+		}
+		if (!dragTab) {
+			dragTab = part(
+				doc,
+				CLASSICY_DRAG_OUTLINE_TAB_CLASS,
+				CLASSICY_WINDOW_OUTLINE_PARTS.dragTab,
+			);
+			// Beside the outline, not in it, so a package may mask either.
+			layer.append(dragTab);
+		}
+		dragTab.hidden = false;
+		const tabLeft = whole(tab.left + offset[0]);
+		const [width, height] = [whole(tab.width), whole(tab.height)];
+		place(dragTab, tabLeft, top - height, width, height);
+		setPatternOrigin(dragTab, tabLeft, top - height);
+		outline.style.setProperty(
+			"--classicy-drag-outline-tab-left",
+			`${tabLeft - left}px`,
+		);
+		outline.style.setProperty(
+			"--classicy-drag-outline-tab-width",
+			`${width}px`,
+		);
+	};
 	return {
-		place: (position, size) => {
+		place: (position, size, tab) => {
 			if (!position) {
 				outline.hidden = true;
+				if (dragTab) dragTab.hidden = true;
 				return;
 			}
 			const left = whole(position[0] + offset[0] - ink.left);
@@ -252,6 +310,7 @@ export function startClassicyWindowOutline(
 				whole(size[1] + ink.top + ink.bottom),
 			);
 			setPatternOrigin(outline, left, top);
+			placeTab(tab, left, top);
 			if (content && growBox) {
 				const c = geometry.content;
 				const cLeft = whole(ink.left + c.left);

@@ -13,6 +13,7 @@ manager. Must be a descendant of `ClassicyApp`.
 | `icon` / `hideIcon` | `string` / `boolean` | none / `false` (a proxy icon only for a window that represents an item: a folder, disk or document, Mac OS 8.5's) |
 | `closable` / `zoomable` / `collapsable` / `resizable` / `scrollable` | `boolean` | all `true`. `resizable={false}` draws no grow box and marks the root `classicyWindowNoResize` (a window that cannot be sized, which Windows 98 frames as a dialog, WIG Ch.6 "Window Frames"; Platinum and System 7 read it not at all), as `scrollable={false}` marks it `classicyWindowNoScroll`. The collapse box shades the window (WindowShade), or, under `layout.window.collapse: "minimize"`, is Minimize (below; a `modal` or utility window draws none there). The zoom box toggles the standard state, or, under `layout.window.zoom: "maximize"`, is Maximize and Restore (below; a utility window draws none there). The frame's edges move the window, or, under `layout.window.frameEdges: "resize"`, size a resizable window from any edge and corner and do nothing on a non-resizable one (below) |
 | `fitsScrollBars` | `boolean` | the package's `layout.scrollBar.fitsBars` for a resizable, non-utility window, else `false`: keep both bars (`fits`) while the content fits |
+| `scrollBarSize` | `"normal" \| "small"` | `"small"` for a utility window, else `"normal"`: how thick the scroll bars are, the window's own and those of every `ClassicyScrollArea` inside it, its `header` and `placard` included. Read only under a package with `layout.scrollBar.small` (§8, "Layout declarations"): the root of a window with small bars gets `classicyWindowSmallScrollBars`, and that of a utility window asking for `"normal"` gets `classicyWindowFullScrollBars`. Under any other package it does nothing: a utility window's bars are the core's narrow ones, or what the package's stylesheet makes of them (Windows 98 keeps them at the normal size) |
 | `taskbarButton` | `boolean` | `true`: whether the Windows taskbar gives the window a button (WIG Ch.10 "Taskbar Window Buttons", p.211; Ch.8 p.145: secondary windows have none; shell addendum B13). Read only by the taskbar's membership, which only a layout with `taskbar` mounts, so it changes nothing under another package; a modal or a palette has no button whatever it says. Finder Preferences and About This Computer pass `false` |
 | `modal` | `boolean` | `false` (under `layout.dialog.caption: "titled"` a modal's caption is always titled, has a Close box and moves it: "Dialog and message box captions", below) |
 | `movable` | `boolean` | `true` (modal only; ignored under `layout.dialog.caption: "titled"`, where every modal moves) |
@@ -20,13 +21,15 @@ manager. Must be a descendant of `ClassicyApp`.
 | `defaultWindow` | `boolean` | `false` |
 | `initialSize` / `minimumSize` | `[w, h]`, each `number \| "\${number}%"` | `[350, 0]` / `[300, 0]` (0 = auto) |
 | `initialPosition` | `[x, y]` — x: `number \| "left" \| "center" \| "right"`, y: `number \| "top" \| "center" \| "bottom" \| "alert" \| "finderAlert" \| "standardFile" \| { bottom: number }`. Every symbolic value is resolved in the room on the desktop the window opens in (`classicyWindowRoom`, `ClassicyWindowRoom.internal.ts`: the desktop's box, `classicyDesktopBox` in `Desktop/ClassicyDesktopBox.internal.ts`, cut only where the user can never scroll it into view: the browser window's edge on an axis the page cannot scroll (the viewport's overflow `hidden` or `clip`), and the padding box of an ancestor that clips without scrolling; measured from where the desktop's corner sits; so an embedded desktop places its windows inside itself, one below the fold of a page that scrolls in its whole box however the page is scrolled, and a larger one on a page that hides its overflow in the part that shows), as is the clamp that keeps a window on screen; `resolvePosition` and `clampWindowPositionToViewport` take the room as their `viewport` argument. Three tops are Mac OS's own places, each on whole pixels and counting the menu bar as it is drawn (its painted underside, `classicyScreenMenuBarUnderside`, the measurement window drags count: 20 rows in 8.1 and 8.5 and under both packages, Platinum's bar drawn as 8.1's and 8.5's, a white row, the face, a #999999 row and its black line; not the 30 px band windows keep clear of): `"alert"`, the alert position, which places the window's structure, its frame and the shadow it paints right and below (`classicyWindowStructureShadow`: 1 px under Platinum, none under System 7): `x = floor((W - w - s) / 2)`, `y = bar + floor((H - bar - h - s) / 5)` (`CLASSICY_ALERT_POSITION_DIVISOR`; HIGOS7 p. 150, and Mac OS 8.1's Dialog Manager: Stickies' 366 × 129 alert at (136, 86), (232, 114) and (328, 143) on 640×480, 832×624 and 1024×768; a fixed modal, `type="error"` or `movable={false}`, takes it for a `"center"` y); `"standardFile"`, where 8.1 and System 7.5.3 open the Standard File box (across as an alert; the bar, then a fifth of the whole height beside the frame, rounded: 8.1's 356 × 223 box at (141, 71) on 640×480 and (237, 100) on 832×624, 7.5.3's 360 × 227 one at (140, 71)); `"finderAlert"`, where the 8.1 Finder opens its own alerts, which is not the alert position (its 374 × 104 frame centered, rounded, at y 87, 123 and 159 on 640×480, 832×624 and 1024×768: `(H - h - 28) / 4`, rounded down, `CLASSICY_FINDER_ALERT_POSITION_DIVISOR`/`_INSET`; a window with a title bar `t` rows deep, `classicyWindowTitleBarDepth`, Mac OS 8.5's movable Finder alert, places its content there and rises by `t`: `max(bar, floor((H - (h - t) - 28) / 4) - t)`, 8.5's 374 × 125 window at (133, 66), (229, 102) and (325, 138)). `{ bottom: n }` puts the window's bottom edge `n` px above the room's, its top on a whole pixel (a window sized by its content, such as Apple Guide's, is placed by the height it turns out to have). A window at a symbolic position is placed before it is first drawn: measured in a layout effect where its width does not depend on its left edge (at the room's left edge for a symbolic left: a box sized by its content is only as wide as the room right of its left edge) and drawn there, once; it is placed again as its content resizes, until the user moves it, and never while it is collapsed (it rolls up in place) | `[110, 110]` |
-| `windowType` | `"document" \| "utility"` | `"document"` |
-| `zoomMode` | `"full" \| "horizontal" \| "vertical"` | `"full"` (ignored under `layout.window.zoom: "maximize"`) |
+| `windowType` | `"document" \| "utility" \| "popup"` | `"document"`. `"popup"` rests on the desktop's bottom edge behind a tab, under a package that draws pop-up windows (["Pop-up windows"](#pop-up-windows), below) |
+| `onPopupChange` | `(popup: boolean) => void` | — (no drag changes the window's kind): called when a drag takes a pop-up window off the bottom edge (`false`) or docks a document window there (`true`), under a package that draws pop-up windows; the app answers by changing `windowType` (["Pop-up windows"](#pop-up-windows), below) |
+| `zoomMode` | `"full" \| "horizontal" \| "vertical"` | `"full"` (ignored under `layout.window.zoom: "maximize"`). The zoom box's wrapper carries `data-classicy-zoom-mode` with `"horizontal"` or `"vertical"` (none for `"full"`), so a package may draw each direction's box: Platinum does, the other packages draw one zoom box |
 | `headerVariant` | `"standard" \| "list" \| "status"` | `"standard"` (`"status"`: the header is the window's status bar, WIG Ch.7 p.96, drawn after the contents, `classicyWindowHeaderStatus` with `role="status"`, its children the parts, `classicyWindowStatusPart`; the base sheet keeps it in the flow, a package draws it. Finder's folder windows pass it under `layout.finder.commands` "windows" with Explorer's three parts, `FinderStatusBar.ts`: shell32's "n object(s)", "n object(s) (plus n hidden)" or "n object(s) selected" (from the browser's `onSelectionChange`), the selection's files' size else the folder's own files' (StrFormatByteSize, `classicyFormatByteSize`; folders count nothing), and the zone "My Computer"; under `mac` and absent the header is the Finder's, as before) |
 | `header` / `placard` | `ReactNode` | — |
 | `appMenu` / `contextMenu` | `ClassicyMenuItem[]` | — (under `layout.window.systemMenu` a right-click on the title bar shows the window pop-up menu instead; `contextMenu` keeps the body, "The window pop-up (system) menu", below) |
 | `alwaysOnTop` / `contentFrame` / `dimContents` | `boolean` | `false` / `false` / `true` (`dimContents` only picks the inactive contents' class, `classicyWindowContentsDimmed` or `…NotDimmed`; neither shipped package fades either, as Mac OS 8.1, 8.5 and System 7.5 draw an inactive window's contents as they are) |
 | `utilityTitle` | `boolean` | `false`: a utility window draws `title` in its drag region, between two bands of the windoid's texture, with no proxy icon (the bar gets `classicyWindowTitleBarUtilityTitle` and the window's root `classicyWindowUtilityTitled`, so a package may give that bar a height of its own and the collapsed window with it; Platinum draws its dots on both bands and the bar a row taller above and below its boxes), as the Application Switcher's palette does (§4.12) |
+| `titleBarSide` | `"top" \| "left"` | `"top"`: the side a utility window's title bar runs along. `"left"` puts it down the left side, with no title text, under a package whose layout has `window.sideTitleBar`; under any other, and on a document or `modal` window, the bar is on top (["Platinum's window chrome"](#platinums-window-chrome-mac-os-85-else-81), "Floating windows") |
 | `onZoomBox` | `(keys: { option, shift }) => boolean` | — : replaces what the zoom box does (it no longer zooms); called with the Option and Shift keys held at the press, and returns whether the window now draws larger, the `zoomed` of the `zoom` event the package hears (its zoom sound). The palette sets its options this way |
 | `analyticsPath` / `analyticsExclude` | `string` / `boolean` | derived / `false` (see §9) |
 | `onCloseFunc` | `(id: string) => void` | — |
@@ -71,7 +74,9 @@ package nothing changes.
 
 Three rules of the core's, measured on Mac OS 8.1 and System 7.5.3 (Infinite
 Mac; Note Pad's window on the 640 × 480 screen, the menu bar 20 high). They
-are behavior, not look: every package has them.
+are behavior, not look: every package has them. A package that draws pop-up
+windows adds one exception to the first, at the desktop's bottom edge, which
+is given under its table.
 
 **A drag follows the Window Manager's `DragWindow`**
 (`Window/ClassicyWindowDrag.internal.ts`). Its bounds rectangle is "four
@@ -83,6 +88,15 @@ the pointer's, never the window's:
 | --- | --- |
 | inside the bounds: the desktop four pixels in from each edge and from the menu bar's underside as drawn (`classicyWindowDragBounds`, `CLASSICY_WINDOW_DRAG_INSET`, `classicyScreenMenuBarUnderside`) | goes where it is taken, past any edge and under the menu bar. 8.1: pressed 10 down its title bar and let go at y 470, Note Pad's top was at 460, its title bar the only part on the screen; let go at y 24, its top was at 14, six rows under the menu bar; dragged up by its bottom frame edge, all of it but that edge was above the screen |
 | outside them: within four pixels of an edge, in the menu bar, or off the desktop (a Mac's pointer cannot leave its screen; a page's leaves the desktop for the rest of the page and the browser's frame) | is back where the drag found it (8.1's outline is gone), and a release there moves nothing. 8.1 moved the window for a release at x 4 and 635 and y 24 and 475, and left it for one at x 3 and 636 and y 23 and 476 |
+
+The exception is the bottom edge under a package whose layout sets
+`window.popup` (Platinum is one). There a document window whose app passes
+`onPopupChange`, as the Finder does for every folder, docks as a pop-up
+window when it is let go with the pointer in the desktop's last 20 pixels,
+the last four of them and below the desktop included. The outline, where one
+is drawn, is not hidden there: it shows the window docked. A pop-up window's
+own tab is followed to the bottom edge in the same way. The sides and the
+menu bar keep the rule for both. See ["Pop-up windows"](#pop-up-windows).
 
 - **What a drag draws** is the package's `layout.window.dragFeedback`
   (`useClassicyWindowDragFeedback`; a host's `ClassicyDesktop`
@@ -677,6 +691,11 @@ compiled sheet on each reference's box and compares the pixels).
   box), the zoom glyph's and the collapse glyph's lines the frame's #222222
   (`platinum-window-control-box`, `platinum-zoom-glyph`,
   `platinum-collapse-glyph`, at `--window-control-box-glyph-inset`). The
+  zoom box of a window that zooms one way has one line instead, across the
+  whole box for `zoomMode="vertical"` and down it for `"horizontal"`, three
+  pixels in with five after it, and two with three after it in a floating
+  window (Figure 2 of the guidelines' 1996 draft;
+  `platinum-zoom-glyph-vertical`, `platinum-zoom-glyph-horizontal`). The
   close box's line is four pixels from the border, the zoom box spans R-32
   to R-20 and the collapse box R-16 to R-4.
 - **Stripes and title.** A title bar's bands are ridges, a white row over a
@@ -792,6 +811,27 @@ compiled sheet on each reference's box and compares the pixels).
   (`utilityTitle`) the bar is a row taller above and below the boxes, as
   Mac OS 8.5's Application Switcher draws it, the title in the small font,
   bold. Dragged or resized, every window draws the dotted outline alone.
+
+  A utility window's title bar may run down its left side instead
+  (`titleBarSide="left"`), under any package whose layout sets
+  `window.sideTitleBar` (§8, "Layout declarations"). The window's root then
+  has the class `classicyWindowUtilitySide`. From the top the bar holds the
+  close box, the drag region, the zoom box and the collapse box, with the
+  contents beside it. It draws no title text: `utilityTitle`, and a layout's
+  `window.utilityTitle`, are ignored, and `title` still names the window to
+  assistive technology. Collapsed, the window keeps the height it has open
+  and gives up its width, so the bar alone is left, its three boxes in
+  reach. The smallest size of a resizable one holds the whole bar, with the
+  grow box beside it. A side-titled window does not support `header`, which
+  would stand as a column beside the contents. Under a package without the
+  key the prop changes nothing: the bar is on top, the class is absent, and
+  the window collapses to its bar where a utility window collapses at all
+  (`window.collapse: "shade"`; under `"minimize"`, Windows 98's, it has no
+  collapse box and does not collapse). The form is that of Mac OS 8.5's
+  Application Switcher set to run across (§4.12), and Platinum draws the bar
+  as 8.5 does: ten columns wide, the boxes against its ends, the dots
+  between them, and the collapse box's two lines running down the box
+  (`platinum-85-switcher-horizontal.png`).
 - **Menu bar.** Mac OS 8.5's, pixel for pixel (`_MenuBar.scss`; 8.1's is
   the same but for two corner pixels): twenty rows, the face between a
   raised bevel, white along its top row and left column, #999999 along its
@@ -887,6 +927,114 @@ compiled sheet on each reference's box and compares the pixels).
   `85-help-button-pressed.png`; `ClassicyControlStripManager.width.test.tsx`
   holds the Control Strip window's width under Platinum (its contents') and
   System 7 (360).
+
+#### Pop-up windows
+
+A pop-up window rests on the desktop's bottom edge behind a tab that opens
+and closes it, as a folder's window can in Mac OS 8. Its drags follow those
+measured in Mac OS 8.5's Finder. Every length below is in the desktop's own
+pixels.
+
+- **The kind.** `windowType="popup"` asks for one. The active package draws
+  it if its layout sets `window.popup` (§8, "Layout declarations"); the
+  window's root then has the class `classicyWindowPopup` in place of
+  `classicyWindowDocument`. Under a package without the key, and on a
+  `modal`, the window is a document window in every respect. The window's
+  record says which of the two is drawn, and follows a change of the prop or
+  of the package while the window is open. A window closed to its tab at such
+  a change is a collapsed document window, which a double click on its title
+  bar opens. Where that would do nothing (`collapsable={false}`, or the
+  desktop's `doubleClickTitleToCollapse` preference off) the change opens the
+  window. To the lists that read the record
+  a pop-up window is a document window, except that collapsing or expanding
+  every window at once (Option-click on a collapse box) passes it by.
+- **Its place.** The window's bottom edge is the desktop's, open or closed,
+  so it stays there when the desktop is resized. It is drawn at its stored
+  left, held so that the whole window lies on the desktop while it is open,
+  and its tab does while it is closed; one wider than the desktop starts at
+  the left edge and is cut on the right. Its height is the stored height,
+  held so that its top stays under the menu bar. The stored top is kept but
+  not drawn: it is where the window goes when its app, or a package without
+  the key, makes it a document window again.
+- **The tab.** The title bar has no close, zoom, collapse or help box,
+  whatever `closable`, `zoomable` and `collapsable` say, and lets a press
+  through to what is behind it. The title area in it
+  (`classicyWindowTitle`), with the icon and the title, is the tab: as wide
+  as its content, and the only part of the bar that takes a press. The
+  package's stylesheet says where on the window it sits.
+- **Opening and closing.** A click on the tab opens a closed window, which
+  also comes to the front, and closes an open one. A double click does no
+  more than its first click: what the tab leaves under the pointer does not
+  get the second press. Closed is the window's
+  ordinary `collapsed`: the record's flag, the `collapsed` class, and the
+  events `ClassicyWindowCollapse` and `ClassicyWindowExpand`. A new pop-up
+  window opens open. An open one closes by itself when it leaves the front:
+  at a click on the desktop, a switch to another app, or another window of
+  its own app taking the focus, a dialog or a palette among them. The same
+  rule closes one that is open and not in front when the page loads, or that
+  an app expands while it is not the focused window, so focus it as well.
+- **Resizing.** An open, `resizable` window has two grow boxes
+  (`classicyWindowResizer`), one at each top corner of its content and none
+  at the package's usual corner. Each says which it is in
+  `data-classicy-corner` (`top-left` or `top-right`), which a package reads
+  to place and draw it. The opposite side and the bottom edge stay where
+  they are. Under Platinum a `header` holds both boxes. Without one, or with
+  a `"status"` header, which is under the contents, the window's vertical
+  scroll bar starts below the right box.
+- **Sliding a closed tab.** A closed tab dragged sideways slides along the
+  bottom edge, however high the pointer goes, and stays closed where it is
+  let go, held on the desktop.
+- **Lifting the tab.** Dragged up or down, a closed tab lifts instead: let
+  go, the window is open, still docked, with its tab at that height. The
+  first way the pointer goes, 7 pixels across or 6 up or down, decides which
+  of the two it is; less than either is a click. An open window's tab has no
+  such tolerance and does not slide: it lifts or lowers the window from the
+  first pixel, and moved sideways alone it closes as at a click. The height
+  lasts until the window closes, and the next click opens it at its full
+  height; or until it is resized, which makes the height drawn the window's
+  own. Lowered as far as its closed place, the window closes. Let go in the menu
+  bar or within four pixels of the desktop's sides, a tab has not moved, and
+  the press counts as a click.
+- **Coming off the edge.** A tab lifted to the place it has with the window
+  open at its full height takes the window off the edge, if its app passes
+  `onPopupChange`. From there it is a document window at the pointer, for
+  the rest of the drag; let go, its new place is stored and
+  `onPopupChange(false)` is called. Taken back to the dock band (below)
+  before it is let go, it is a pop-up window again and nothing is called.
+  Without the handler the window stops at its full height.
+- **Docking.** A document window whose app passes `onPopupChange`, under a
+  package with the key, docks when it is let go with the pointer in the last
+  20 pixels of the desktop, the dock band; a `modal` never does.
+  `onPopupChange(true)` is called and the window closes to its tab. It is
+  centered on the pointer and then held so that its tab lies on the desktop;
+  it keeps the top it had before the drag. Let go within four pixels of the
+  desktop's sides it does not dock: as in any drag, a release there moves
+  nothing. While the pointer is in the band the outline feedback draws a
+  pop-up window's outline: its body (`drag-outline`) with its tab on it
+  (`drag-outline-tab`) or, where no body fits under the tab, the tab alone as
+  `drag-outline`.
+
+`windowType="popup"` alone gives a window that is always a pop-up window. To
+let a person free it and dock it, keep the kind in a state of your own and
+change it in `onPopupChange`; Classicy asks for the change and does not make
+it:
+
+```tsx
+const [popup, setPopup] = useState(true)
+
+<ClassicyWindow
+  id="notes"
+  appId={appId}
+  title="Notes"
+  windowType={popup ? 'popup' : 'document'}
+  onPopupChange={setPopup}
+>
+```
+
+The kind is the app's to save: a state like this one starts over with the
+page, while the window's place, its size and whether it is closed are kept
+with the desktop. A handler that does not change `windowType` leaves a docked
+window a collapsed document window, and a freed one on the edge.
 
 #### Zoom rectangles
 
@@ -1480,6 +1628,7 @@ dispatches nothing; `ClassicyWindow` passes its own handlers in. It merges
 | `modal` | `boolean` | adds `classicyWindowTitleBarModal`; never a zoom box |
 | `onClose` / `onZoom` | `() => void` | each draws its box (a `data-classicy-control` wrapper) and is called, with no arguments, by a click, Enter or Space |
 | `onZoomKeys` | `(keys: ClassicyZoomBoxKeys) => void` | draws the zoom box like `onZoom` and is called instead of it, with `{ option, shift }` held at the click, Enter or Space |
+| `zoomMode` | `"full" \| "horizontal" \| "vertical"` | default `"full"`: which way the zoom box zooms its window, for a package to draw. `"horizontal"` and `"vertical"` write `data-classicy-zoom-mode` with that value on the box's wrapper; `"full"` writes no attribute. It changes only what is drawn: `onZoom` does the zooming. `ClassicyWindow` passes its own `zoomMode`, and `"full"` under `layout.window.zoom: "maximize"` |
 | `utilityTitle` | `boolean` | the `"utility"` variant draws `title` between its two bands (no proxy icon), the bar marked `classicyWindowTitleBarUtilityTitle` |
 | `closeDisabled` | `boolean` | draws the close box unavailable, `onClose` given or not: the `disabled` state, `aria-disabled="true"`, `tabIndex` -1 and no handler (its click, Enter and Space do nothing). `ClassicyWindow` passes it under `layout.dialog.caption: "titled"` for a modal that cannot close (no `closable`, no `onCaptionClose`), as Windows grays an unavailable Close; Windows 98 draws it embossed and unpressable, and Platinum and System 7, which never get it, would draw it as their close box. Without it the box renders as before |
 | `zoomDisabled` / `collapseDisabled` | `boolean` | draws the zoom (not on a modal bar) or collapse box unavailable, its handler given or not, as `closeDisabled` draws the close box. `ClassicyWindow` passes one under `layout.window.zoom: "maximize"` for a primary window that has the other box alone, Windows 95/98's Minimize and Maximize pair (Wine's `NC_DrawCaption`); Windows 98 draws it embossed and unpressable. Without them the boxes render as before |

@@ -34,6 +34,10 @@ import {
 } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppWindows";
 import { frontAppIdOf } from "@/SystemFolder/ControlPanels/AppManager/ClassicyFrontAppId";
 import type { ClassicyMenuItem } from "@/SystemFolder/SystemResources/Menu/ClassicyMenu";
+import {
+	type ClassicyWindowType,
+	isClassicyWindowType,
+} from "@/SystemFolder/SystemResources/Window/ClassicyWindowKind";
 import { classicyWindowViewStatePatch } from "@/SystemFolder/SystemResources/Window/ClassicyWindowViewStatePatch.internal";
 
 const initialWindowState = {
@@ -75,7 +79,7 @@ export type ClassicyWindowAction =
 				 */
 				autoPosition?: boolean;
 				menuBar?: ClassicyMenuItem[];
-				windowType?: "document" | "utility";
+				windowType?: ClassicyWindowType;
 				collapsable?: boolean;
 				modal?: boolean;
 			};
@@ -202,7 +206,7 @@ export const classicyWindowEventHandler = (
 				minimumSize: [number, number];
 				size: [number, number];
 				menuBar?: ClassicyMenuItem[];
-				windowType?: "document" | "utility";
+				windowType?: ClassicyWindowType;
 				collapsable?: unknown;
 				modal?: unknown;
 				fixedModal?: unknown;
@@ -230,6 +234,24 @@ export const classicyWindowEventHandler = (
 			if (typeof win.modal === "boolean") flags.modal = win.modal;
 			if (typeof win.fixedModal === "boolean")
 				flags.fixedModal = win.fixedModal;
+			// A window that registers again writes its kind, which changes with
+			// its prop and with the active package (`classicyWindowKind`).
+			if (isClassicyWindowType(win.windowType))
+				flags.windowType = win.windowType;
+			// A pop-up window closes to its tab whatever `collapsable` says. A
+			// record that becomes another kind's (its app changed the prop, or
+			// the active package draws no pop-up window) opens where a double
+			// click on its title bar would not open it: the bar may have no
+			// other way. Every other window stays as it is.
+			const was = getAppWindow(app, win.id);
+			if (
+				was?.windowType === "popup" &&
+				flags.windowType !== undefined &&
+				flags.windowType !== "popup" &&
+				((flags.collapsable ?? was.collapsable) === false ||
+					ds.System.Manager.Desktop.doubleClickTitleToCollapse === false)
+			)
+				flags.collapsed = false;
 			// An app launched for a document opens only that document's
 			// windows (and its dialogs and palettes): another of its windows
 			// mounting with the launch (a main window, one the user closed

@@ -70,6 +70,8 @@ const START: [number, number] = [29, 29];
 // Where the desktop is in the page: at its corner, or embedded (below).
 let desktopAt: [number, number] = [0, 0];
 let DESKTOP_SIZE: [number, number] = [640, 480];
+// How wide a rolled-up window is laid out: as wide as it was, or a package's.
+let collapsedWidth = SIZE[0];
 
 // jsdom has no ResizeObserver: one that records what it watches, so a test
 // can say the desktop resized.
@@ -153,6 +155,7 @@ const setViewport = (width: number, height: number) => {
 beforeEach(() => {
 	desktopAt = [0, 0];
 	DESKTOP_SIZE = [640, 480];
+	collapsedWidth = SIZE[0];
 	setViewport(...DESKTOP_SIZE);
 	resizeObservers.clear();
 	globalThis.ResizeObserver =
@@ -237,7 +240,8 @@ beforeEach(() => {
 	Object.defineProperty(HTMLElement.prototype, "offsetWidth", {
 		configurable: true,
 		get(this: HTMLElement) {
-			return this.classList.contains("classicyWindow") ? SIZE[0] : 0;
+			if (!this.classList.contains("classicyWindow")) return 0;
+			return this.classList.contains("collapsed") ? collapsedWidth : SIZE[0];
 		},
 	});
 	Object.defineProperty(HTMLElement.prototype, "offsetHeight", {
@@ -337,6 +341,31 @@ describe("a window dragged past the desktop's edges (Mac OS 8.1's DragWindow)", 
 		release(300, 24);
 		expect(storedWindow()?.position).toEqual([259, 14]);
 		expect(drawnAt()).toEqual([259, 14]);
+	});
+
+	// A package can roll a window up to a picture narrower than the part of it
+	// that is past the edge.
+	it("stays on the desktop when it rolls up narrower, and opens where it was", () => {
+		collapsedWidth = 60;
+		renderWindow();
+		press(220, 39);
+		moveTo(30, 203);
+		release(30, 203);
+		expect(drawnAt()).toEqual([-161, 193]);
+
+		const collapse = () =>
+			fireEvent.click(
+				windowElement().querySelector(
+					'[data-classicy-control="collapse"] [role="button"]',
+				) as Element,
+			);
+		collapse();
+		expect(windowElement().classList.contains("collapsed")).toBe(true);
+		expect(drawnAt()[0]).toBe(0);
+
+		collapse();
+		expect(windowElement().classList.contains("collapsed")).toBe(false);
+		expect(drawnAt()).toEqual([-161, 193]);
 	});
 
 	it("is back where the drag found it while the pointer is outside the bounds, and follows again inside", () => {
@@ -956,6 +985,21 @@ describe("a window's grow box", () => {
 
 			expect(windowElement().style.minWidth).toBe(`${SMALLEST[0]}px`);
 			expect(windowElement().style.minHeight).toBe(`${SMALLEST[1]}px`);
+		});
+
+		// A package may draw a rolled-up window narrower than its open minimum
+		// (an icon with its name), and no stylesheet beats an inline minimum.
+		it("lets a package set the minimum of a rolled-up window", () => {
+			layOutParts();
+			const { container } = renderWindow({ minimumSize: [0, 0] });
+			const box = container.querySelector(
+				'[data-classicy-control="collapse"] [role="button"]',
+			);
+			fireEvent.click(box as Element);
+			expect(windowElement().classList.contains("collapsed")).toBe(true);
+			expect(windowElement().style.minWidth).toBe(
+				`var(--window-collapsed-min-width, ${SMALLEST[0]}px)`,
+			);
 		});
 
 		it("keeps no minimum for a window that cannot be resized", () => {

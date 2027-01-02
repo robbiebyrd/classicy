@@ -2609,6 +2609,7 @@ const heldPress85 = (x, y, name, off = [300, 470]) => [
 const VIEW_AS_ICONS_85 = 28;
 const VIEW_AS_BUTTONS_85 = 44;
 const VIEW_AS_LIST_85 = 60;
+const VIEW_AS_POPUP_85 = 98;
 const VIEW_ARRANGE_85 = 136;
 const VIEW_OPTIONS_85 = 174;
 /** Page Down `n` times in the front window. */
@@ -3928,6 +3929,93 @@ export const SCENES_85 = {
 		...tap85(495, 302),
 		...tap85(141, 47),
 	],
+	// The Finder's pop-up window, Macintosh HD's: the View menu held open,
+	// "as Pop-up Window" chosen. The command docks the window at the
+	// screen's left edge, its left frame off the screen and its closed tab
+	// under the Control Strip, so it is not shot there: its tab is dragged
+	// up, which makes it a window again, and the window is dragged by its
+	// title bar to the bottom edge, right of the strip (shot with the
+	// button held: the outline is a tab's) and let go. The drop leaves it
+	// closed; a click on the tab opens it, and a click on the desktop
+	// closes it again.
+	popup: () => [
+		...quitStickies85,
+		...dbl85(...HD_85),
+		...heldPress85(VIEW_85, 10, "platinum-85-view-menu"),
+		...menu85(VIEW_85, VIEW_AS_POPUP_85, 150),
+		["wait", 2_000],
+		["settle", 1_000, 8_000],
+		...press85(100, 245, 300, 95),
+		["seek", 300, 95],
+		["down"],
+		["wait", 600],
+		// A seek cannot check a pointer below y 470: the finder needs the
+		// arrow's first rows on the screen. This one overshoots; the capture
+		// has the pointer at (375, 479).
+		["seek", 366, 478],
+		["wait", 800],
+		["shot", "platinum-85-popup-window-drag"],
+		["up"],
+		["wait", 1_000],
+		["settle", 1_500, 8_000],
+		["seek", 620, 320],
+		["shot", "platinum-85-popup-window-dropped"],
+		...tap85(366, 470),
+		["wait", 1_000],
+		["settle", 1_000, 8_000],
+		["seek", 620, 320],
+		["shot", "platinum-85-popup-window-open"],
+		...tap85(620, 320),
+		["wait", 1_500],
+		["settle", 1_000, 8_000],
+		["shot", "platinum-85-popup-window-closed"],
+	],
+	// What a drag does to that window, from the bare desktop: Macintosh HD's
+	// window dragged down by its title bar, shot on the last row where its
+	// outline is a window's (459) and the first where it is a pop-up
+	// window's (460), and let go below, which docks it closed. Then its
+	// closed tab: moved sideways first it only slides, however high the
+	// pointer goes after that; moved up first it lifts the open window's
+	// outline out of the edge, and one pixel past the window's full height
+	// the outline is a document window's.
+	popupdrag: () => [
+		...quitStickies85,
+		...dbl85(...HD_85),
+		["seek", 300, 35],
+		["down"],
+		["wait", 600],
+		["seek", 366, 459],
+		["shot", "platinum-85-popup-drag-window-459"],
+		["seek", 366, 460],
+		["shot", "platinum-85-popup-drag-window-460"],
+		["seek", 366, 465],
+		["up"],
+		["wait", 1_000],
+		["settle", 1_500, 8_000],
+		["seek", 366, 470],
+		["down"],
+		["wait", 600],
+		["seek", 440, 470],
+		["seek", 440, 300],
+		["shot", "platinum-85-popup-drag-tab-slide"],
+		// Not back where it was pressed: that is a click, which opens it.
+		["seek", 376, 470],
+		["up"],
+		["wait", 1_000],
+		["settle", 1_500, 8_000],
+		["seek", 376, 470],
+		["down"],
+		["wait", 600],
+		["seek", 376, 350],
+		["shot", "platinum-85-popup-drag-tab-lift"],
+		["seek", 376, 246],
+		["shot", "platinum-85-popup-drag-tab-246"],
+		["seek", 376, 245],
+		["shot", "platinum-85-popup-drag-tab-245"],
+		["seek", 376, 200],
+		["up"],
+		["settle", 1_500, 8_000],
+	],
 };
 
 /** The 8.5 recipe's groups, each played on its own boot: a group's scenes
@@ -3949,6 +4037,8 @@ export const GROUPS_85 = [
 	["zoomrects"],
 	["smoothingoff"],
 	["pressed"],
+	["popup"],
+	["popupdrag"],
 ];
 /** Every 640 x 480 scene, in the order `run` plays them. */
 export const ORDER_85 = GROUPS_85.flat();

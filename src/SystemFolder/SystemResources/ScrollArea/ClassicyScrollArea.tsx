@@ -22,6 +22,7 @@ import {
 import { useClassicyAppearanceLayout } from "@/Appearance/useClassicyAppearanceLayout";
 import { classicyStateClasses } from "@/Appearance/vocabulary/ClassicyVocabulary";
 import { readClassicyThemeVar } from "@/SystemFolder/ControlPanels/AppearanceManager/ClassicyThemeMetricReader";
+import { useAppManager } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils";
 import { onClassicyPointerStreamLost } from "@/SystemFolder/SystemResources/File/ClassicyPointerStreamLost.internal";
 import { useClassicyPressRepeat } from "@/SystemFolder/SystemResources/LittleArrows/useClassicyPressRepeat.internal";
 import { isClassicyPaintOnlyStyleChange } from "@/SystemFolder/SystemResources/Utils/ClassicyPaintOnlyStyle.internal";
@@ -43,6 +44,11 @@ import {
 	computeClassicyScrollBars,
 	computeClassicyScrollThumb,
 } from "./ClassicyScrollAreaMetrics";
+import {
+	classicyScrollArrowsChoice,
+	resolveClassicyScrollArrows,
+} from "./ClassicyScrollArrows";
+import { ClassicySmallScrollBarsContext } from "./ClassicyScrollBarSize.internal";
 import { useClassicyScrollPatternOrigin } from "./ClassicyScrollPatternOrigin.internal";
 import { registerClassicyScrollViewport } from "./ClassicyScrollViewportRegistry.internal";
 
@@ -80,6 +86,14 @@ export interface ClassicyScrollAreaProps
 	 * empty track (Mac OS 8's document window). Defaults to `false`.
 	 */
 	pairBars?: boolean;
+	/**
+	 * Draw small bars, in this area and in every one inside it. It can ask
+	 * for small bars and cannot ask for normal ones: an area inside a small
+	 * window (`scrollBarSize`) or a small area is small whatever this says.
+	 * A package without `layout.scrollBar.small` ignores it. Defaults to
+	 * `false`.
+	 */
+	smallBars?: boolean;
 	/**
 	 * `false` clips the content instead of scrolling it, with no bars.
 	 * Defaults to `true`.
@@ -329,13 +343,17 @@ const snapClassicyScrollPart = (el: HTMLElement | null) => {
  * styles, `data-classicy-part` `scrollbar` holding `scroll-arrow-start` (it
  * scrolls toward the start), `scroll-track`, `scroll-arrow-end` and
  * `scroll-thumb`, and `scroll-corner` where two bars meet. Arrangement is
- * CSS `order` on the arrows and track. States: `inactive` on the root and
- * bars (the owning window is inactive), `fits` on a bar whose axis has
- * nothing to scroll (no thumb), `pressed` on a held arrow or track,
- * `dragging` on a dragged thumb, and `disabled` on an arrow at the end of
- * its travel: the start arrow while the axis is scrolled to 0, the end
- * arrow while it is at its maximum, both while the axis fits, from the
- * same measurement that sets `fits` and the thumb (so on every scroll).
+ * CSS `order` on the arrows and track. When the arrow layout drawn
+ * (`resolveClassicyScrollArrows`) is `"double"`, a bar has a pair of arrows
+ * at each end: `scroll-arrow-end-twin` after the start arrow and
+ * `scroll-arrow-start-twin` before the end arrow, each scrolling as the
+ * arrow it is named for, and `pressed` and `disabled` with it. States:
+ * `inactive` on the root and bars (the owning window is inactive), `fits` on
+ * a bar whose axis has nothing to scroll (no thumb), `pressed` on a held
+ * arrow or track, `dragging` on a dragged thumb, and `disabled` on an arrow
+ * at the end of its travel: the start arrow while the axis is scrolled to 0,
+ * the end arrow while it is at its maximum, both while the axis fits, from
+ * the same measurement that sets `fits` and the thumb (so on every scroll).
  * The state exists for the Windows Interface Guidelines' rule that an
  * application disables the arrow toward where the content cannot scroll
  * (WIG Ch.6 "Scroll Arrows" (p.87): "When a window cannot be scrolled any
@@ -377,6 +395,7 @@ export const ClassicyScrollArea = forwardRef<
 		vertical = "auto",
 		horizontal = "auto",
 		pairBars = false,
+		smallBars = false,
 		scrollable = true,
 		inactive,
 		lineStep = DEFAULT_LINE_STEP,
@@ -407,6 +426,10 @@ export const ClassicyScrollArea = forwardRef<
 		along: scrollBarLayout?.snapBackScale?.along ?? 1,
 	};
 	const isInactive = inactive ?? windowActive === false;
+	// Small bars, under a package that draws them: asked for here, or the
+	// answer of the window or area this one is in.
+	const insideSmall = useContext(ClassicySmallScrollBarsContext);
+	const small = scrollBarLayout?.small === true && (smallBars || insideSmall);
 	const verticalPolicy = scrollable ? vertical : "never";
 	const horizontalPolicy = scrollable ? horizontal : "never";
 
@@ -897,76 +920,79 @@ export const ClassicyScrollArea = forwardRef<
 
 	return (
 		<ClassicyScrollAreaHeadContext.Provider value={headSlot}>
-			{/* biome-ignore lint/a11y/noStaticElementInteractions: the keys only reach a root its caller made focusable (with its role); the area adds none */}
-			<div
-				{...rootProps}
-				ref={rootRefCallback}
-				onKeyDown={onRootKeyDown}
-				className={classNames(
-					"classicyScrollArea",
-					classicyStateClasses({ inactive: isInactive }),
-					className,
-				)}
-				style={style}
-			>
-				{showHead && (
-					<div ref={headRefCallback} className="classicyScrollAreaHead">
-						{head}
-					</div>
-				)}
-				<div className="classicyScrollAreaBody">
-					{renderViewport ? (
-						renderViewport({
-							ref: viewportRefCallback,
-							className: classNames(
-								"classicyScrollAreaViewport",
-								scrollable ? "" : "classicyScrollAreaViewportClipped",
-							),
-							onScroll: (e) => {
-								update();
-								onViewportScrolled(e.currentTarget);
-								onScroll?.(e as UIEvent<HTMLDivElement>);
-							},
-						})
-					) : (
-						<div
-							{...viewportProps}
-							ref={viewportRefCallback}
-							className={classNames(
-								"classicyScrollAreaViewport",
-								scrollable ? "" : "classicyScrollAreaViewportClipped",
-								viewportClassName,
-								viewportProps?.className,
-							)}
-							onScroll={(e) => {
-								update();
-								onViewportScrolled(e.currentTarget);
-								onScroll?.(e);
-								viewportProps?.onScroll?.(e);
-							}}
-						>
-							{children}
+			<ClassicySmallScrollBarsContext.Provider value={small}>
+				{/* biome-ignore lint/a11y/noStaticElementInteractions: the keys only reach a root its caller made focusable (with its role); the area adds none */}
+				<div
+					{...rootProps}
+					ref={rootRefCallback}
+					onKeyDown={onRootKeyDown}
+					className={classNames(
+						"classicyScrollArea",
+						small ? "classicyScrollAreaSmall" : "",
+						classicyStateClasses({ inactive: isInactive }),
+						className,
+					)}
+					style={style}
+				>
+					{showHead && (
+						<div ref={headRefCallback} className="classicyScrollAreaHead">
+							{head}
 						</div>
 					)}
-					{shown.vertical && bar("vertical")}
-				</div>
-				{shown.horizontal && (
-					<div className="classicyScrollAreaFoot">
-						{bar("horizontal")}
-						{shown.vertical && (
+					<div className="classicyScrollAreaBody">
+						{renderViewport ? (
+							renderViewport({
+								ref: viewportRefCallback,
+								className: classNames(
+									"classicyScrollAreaViewport",
+									scrollable ? "" : "classicyScrollAreaViewportClipped",
+								),
+								onScroll: (e) => {
+									update();
+									onViewportScrolled(e.currentTarget);
+									onScroll?.(e as UIEvent<HTMLDivElement>);
+								},
+							})
+						) : (
 							<div
-								ref={cornerRef}
+								{...viewportProps}
+								ref={viewportRefCallback}
 								className={classNames(
-									"classicyScrollAreaCorner",
-									classicyStateClasses({ inactive: isInactive }),
+									"classicyScrollAreaViewport",
+									scrollable ? "" : "classicyScrollAreaViewportClipped",
+									viewportClassName,
+									viewportProps?.className,
 								)}
-								data-classicy-part="scroll-corner"
-								aria-hidden="true"
-							/>
+								onScroll={(e) => {
+									update();
+									onViewportScrolled(e.currentTarget);
+									onScroll?.(e);
+									viewportProps?.onScroll?.(e);
+								}}
+							>
+								{children}
+							</div>
 						)}
+						{shown.vertical && bar("vertical")}
 					</div>
-				)}
-			</div>
+					{shown.horizontal && (
+						<div className="classicyScrollAreaFoot">
+							{bar("horizontal")}
+							{shown.vertical && (
+								<div
+									ref={cornerRef}
+									className={classNames(
+										"classicyScrollAreaCorner",
+										classicyStateClasses({ inactive: isInactive }),
+									)}
+									data-classicy-part="scroll-corner"
+									aria-hidden="true"
+								/>
+							)}
+						</div>
+					)}
+				</div>
+			</ClassicySmallScrollBarsContext.Provider>
 		</ClassicyScrollAreaHeadContext.Provider>
 	);
 });
@@ -990,8 +1016,9 @@ type ClassicyScrollBarProps = {
 
 type PressedPart = "start" | "end" | "track" | null;
 
-// One bar: the arrows and track in a row (their order is the package's),
-// and the thumb over the track.
+// One bar: the arrows (with their twins, under the arrow layout "double")
+// and track in a row (their order is the package's), and the thumb over the
+// track.
 const ClassicyScrollBar = ({
 	orientation,
 	refs,
@@ -1009,13 +1036,38 @@ const ClassicyScrollBar = ({
 }: ClassicyScrollBarProps) => {
 	const vertical = orientation === "vertical";
 	const repeat = useClassicyPressRepeat();
+	const layout = useClassicyAppearanceLayout();
+	// The two stored fields one by one, so that a bar is drawn again only when
+	// one of them changes, and each optional: a bar may be drawn over a store
+	// that holds no appearance.
+	const scrollArrows = useAppManager(
+		(s) => s.System?.Manager?.Appearance?.scrollArrows,
+	);
+	const smartScrolling = useAppManager(
+		(s) => s.System?.Manager?.Appearance?.smartScrolling,
+	);
+	const stored = { scrollArrows, smartScrolling };
+	const arrows = resolveClassicyScrollArrows(stored, layout);
+	const double = arrows === "double";
+	// The arrows' places set where the track starts and, with the twins, how
+	// long it is, and a change of the choice draws the bars again and not the
+	// scroll area that measures them: measure then. The desktop's split class
+	// follows the choice under a package that lists no layouts too. The scroll
+	// area itself measures at the mount.
+	const arrowPlaces = `${arrows} ${classicyScrollArrowsChoice(stored) === "single"}`;
+	const measuredArrowPlacesRef = useRef(arrowPlaces);
+	useLayoutEffect(() => {
+		if (measuredArrowPlacesRef.current === arrowPlaces) return;
+		measuredArrowPlacesRef.current = arrowPlaces;
+		update();
+	}, [arrowPlaces, update]);
 	// The track's pattern aligned to the window (the package's
 	// `scrollBar.patternOrigin: "window"`, System 7): the window's content
 	// origin published on the bar and its track.
 	useClassicyScrollPatternOrigin(
 		refs.bar,
 		refs.track,
-		useClassicyAppearanceLayout().scrollBar?.patternOrigin === "window",
+		layout.scrollBar?.patternOrigin === "window",
 	);
 	const [pressed, setPressed] = useState<PressedPart>(null);
 	const [dragging, setDragging] = useState(false);
@@ -1397,6 +1449,21 @@ const ClassicyScrollBar = ({
 				data-classicy-part="scroll-arrow-start"
 				onMouseDown={(e) => pressArrow(e, -1)}
 			/>
+			{double && (
+				// biome-ignore lint/a11y/noStaticElementInteractions: a scroll bar is a pointer affordance; the viewport is the keyboard- and AT-scrollable region
+				<div
+					className={classNames(
+						"classicyScrollBarArrow",
+						"classicyScrollBarArrowEndTwin",
+						classicyStateClasses({
+							pressed: pressed === "end",
+							disabled: ends.end,
+						}),
+					)}
+					data-classicy-part="scroll-arrow-end-twin"
+					onMouseDown={(e) => pressArrow(e, 1)}
+				/>
+			)}
 			{/* biome-ignore lint/a11y/noStaticElementInteractions: a scroll bar is a pointer affordance; the viewport is the keyboard- and AT-scrollable region */}
 			<div
 				ref={refs.track}
@@ -1407,6 +1474,21 @@ const ClassicyScrollBar = ({
 				data-classicy-part="scroll-track"
 				onMouseDown={pressTrack}
 			/>
+			{double && (
+				// biome-ignore lint/a11y/noStaticElementInteractions: a scroll bar is a pointer affordance; the viewport is the keyboard- and AT-scrollable region
+				<div
+					className={classNames(
+						"classicyScrollBarArrow",
+						"classicyScrollBarArrowStartTwin",
+						classicyStateClasses({
+							pressed: pressed === "start",
+							disabled: ends.start,
+						}),
+					)}
+					data-classicy-part="scroll-arrow-start-twin"
+					onMouseDown={(e) => pressArrow(e, -1)}
+				/>
+			)}
 			{/* biome-ignore lint/a11y/noStaticElementInteractions: a scroll bar is a pointer affordance; the viewport is the keyboard- and AT-scrollable region */}
 			<div
 				className={classNames(
