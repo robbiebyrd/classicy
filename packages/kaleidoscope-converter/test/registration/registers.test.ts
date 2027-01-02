@@ -142,15 +142,15 @@ describe("a converted package", () => {
 
 	it("takes the window colors and the measurements", () => {
 		const { color, measurements } = converted.defaults;
-		expect(color.window.frame).toBe(0xf4f0e6);
+		expect(color.window.frame).toBe(0xf2ede1);
 		expect(color).toEqual({
 			...platinum.defaults.color,
 			window: {
 				...platinum.defaults.color.window,
-				frame: 0xf4f0e6,
-				border: 0x27251e,
-				borderOutset: 0xfffdf5,
-				borderInset: 0xcfc7b8,
+				frame: 0xf2ede1,
+				border: 0x1a1813,
+				borderOutset: 0xfffcf3,
+				borderInset: 0xc6bcab,
 			},
 		});
 
