@@ -6,7 +6,7 @@ status: pending
 priority: "3"
 effort: XL
 created: "2027-01-02T04:17:29.472Z"
-updated: "2027-01-02T04:28:49.314Z"
+updated: "2027-01-02T04:31:07.507Z"
 tags:
   - appearance-package
   - os2
@@ -43,7 +43,7 @@ links:
 
 **Colors disagree between sources.** The [`WinSetSysColors` reference](https://www.edm2.com/index.php/WinSetSysColors) gives a teal active title (64, 128, 128). The Warp 4 captures show a violet-blue one (`#2900AD`), on a display with a reduced palette. Measured captures decide, not the reference table.
 
-**Related work.** Pull request 423 (open) adds optional layout keys and 55 icon kinds to the core, so a new package has more keys to cover once it merges.
+**Related work.** Pull request 423 (open) adds optional layout keys and 55 icon kinds to the core, and this work is based on its branch, so the new package covers them from the start.
 
 ## Decisions
 
@@ -59,7 +59,7 @@ links:
 - **The Trash is shown as the Shredder, but still keeps files until it is emptied.** — Assumed: Warp's Shredder deleted at once. Losing a visitor's files because they changed the theme would be wrong.
 - **Mouse button 1 still drags icons.** — Assumed: Warp used button 2, but on the web that button is expected to open a menu, and the chosen shell did not include it.
 - **One theme, Warp 4's default colors, ships first. The color schemes on the disc follow as presets if they can be read exactly.** — Assumed: each scheme is a recoloring of one stylesheet, as in the Windows 98 package.
-- **Building starts after pull request 423 merges.** — Assumed: it changes the same layout schema and adds 55 icon kinds that a new package must cover.
+- **The work is based on pull request 423's branch, `feat/core-parts`, and does not wait for its merge.** — Robbie, 2027-01-02. That branch changes the same layout schema and adds 55 icon kinds that a new package must cover.
 
 ### Rejected alternatives
 
@@ -100,7 +100,7 @@ A new `ClassicyWindowList`, mounted by `ClassicyDesktop` only under the flag. It
 - **Used by** the arrow keys and typing a title; Enter or a double-click goes to the window and closes the list; Escape closes it.
 - **Kept out of** its own list, the saved state and the analytics page titles.
 
-The schema's rule that minimizing needs a taskbar becomes: minimizing needs a taskbar with window buttons, or a Window List. `windowButtons: false` without a Window List is refused, since a minimized window would be lost.
+The schema's rule that minimizing needs a taskbar becomes: minimizing needs a taskbar, as today, and either its window buttons or a Window List. `windowButtons: false` without a Window List is refused, since a minimized window would be lost.
 
 ### Window frames and controls
 
@@ -114,7 +114,7 @@ The captures use a reduced palette (`#CECECE` where the documented gray is `#CCC
 
 ### Release
 
-A sixth published package needs the version sync and publish steps in `.github/workflows/push.yml`, the npm trusted-publishing bootstrap (run by Robbie shortly before the merge), `create-classicy`, the host-types check, the Storybook and example wiring, and the README, reference and release notes.
+A new published package needs the version sync and publish steps in `.github/workflows/push.yml`, the npm trusted-publishing bootstrap (run by Robbie shortly before the merge), `create-classicy`, the host-types check, the Storybook and example wiring, and the README, reference and release notes.
 
 ### Error Handling
 
