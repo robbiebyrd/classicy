@@ -19,13 +19,13 @@ import {
 	crop,
 	dataUri,
 	differingPixels,
-	fromPixels,
 	type Image,
 	paste,
 	type Rect,
 } from "../pixels.ts";
 import { readScheme, type SchemeSource } from "../read.ts";
-import { withoutElements } from "../testing/sources.ts";
+import { fromDrawing } from "../screenColors.ts";
+import { asDrawn, withoutElements } from "../testing/sources.ts";
 import { PARTS } from "./index.ts";
 import { convertProgress, PROGRESS_ROWS } from "./progress.ts";
 
@@ -52,7 +52,7 @@ vi.mock("@khawkins98/scriptoscope", async (original) => {
 				const { width, data } = frame.buffer;
 				data.set([1, 2, 3, 255], (width * 7 + 100) * 4);
 			}
-			if (other.draw) return { ...frame, buffer: other.draw(options) };
+			if (other.draw) return { ...frame, buffer: asDrawn(other.draw(options)) };
 			return frame;
 		},
 	};
@@ -162,7 +162,7 @@ const withoutPatterns = (ids: number[]): SchemeSource => ({
 });
 
 const composed = async (options: Parameters<typeof composeProgress>[1]) =>
-	fromPixels(await composeProgress(source.owned, options));
+	fromDrawing(await composeProgress(source.owned, options));
 
 describe("convertProgress", () => {
 	it("converts the progress bar exactly", () => {

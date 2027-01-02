@@ -2,14 +2,9 @@ import { readFileSync } from "node:fs";
 import { type ChromeElement, composeButton } from "@khawkins98/scriptoscope";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Form } from "../parts.ts";
-import {
-	createImage,
-	crop,
-	differingPixels,
-	fromPixels,
-	type Image,
-} from "../pixels.ts";
+import { createImage, crop, differingPixels, type Image } from "../pixels.ts";
 import { readScheme, type SchemeSource } from "../read.ts";
+import { fromDrawing } from "../screenColors.ts";
 import { faceOf } from "./face.ts";
 import { drawNineSlice, sliceFromRecord } from "./slice.ts";
 
@@ -59,9 +54,9 @@ const BODY = [200, 201, 202, 255];
 describe("faceOf", () => {
 	it("fills the body with the background, over the text's sample pixel", () => {
 		const bar = formOf(-12240);
-		expect(at(bar.image, 11, 10)).toEqual([39, 37, 30, 255]);
+		expect(at(bar.image, 11, 10)).toEqual([26, 24, 19, 255]);
 		const face = faceOf(bar);
-		expect(at(face, 11, 10)).toEqual([244, 240, 230, 255]);
+		expect(at(face, 11, 10)).toEqual([242, 237, 225, 255]);
 		// The sample is the one pixel of this art that the body covers.
 		expect(differingPixels(face, bar.image)).toBe(1);
 	});
@@ -73,7 +68,7 @@ describe("faceOf", () => {
 		});
 		if (!composed) throw new Error("no button");
 		// The button stands in the room of its default ring, 4 pixels wide.
-		const button = crop(fromPixels(composed), { x: 4, y: 4, w: 97, h: 27 });
+		const button = crop(fromDrawing(composed), { x: 4, y: 4, w: 97, h: 27 });
 		const form = formOf(-10239);
 		const record = form.element.slice ?? null;
 		const drawn = (image: Image) =>

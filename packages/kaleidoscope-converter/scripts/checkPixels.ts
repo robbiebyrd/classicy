@@ -5,7 +5,13 @@ import type { Page } from "playwright";
 import { CHECK_SIZES } from "../src/check.ts";
 import type { Conversion } from "../src/convert.ts";
 import { drawFill, layOver } from "../src/models/fills.ts";
-import { fitFrameState } from "../src/models/frame.ts";
+import {
+	type FixedPicture,
+	fitFrameState,
+	fixedPictureOf,
+	fixedPictures,
+	overlap,
+} from "../src/models/frame.ts";
 import {
 	drawPopupWindow,
 	plateWidth,
@@ -258,6 +264,25 @@ async function titleWidths(
 }
 
 /**
+ * The picture that the converter draws a rolled up window as; `null` where it
+ * draws a bar, as it does of a picture that the collapse box is not on.
+ */
+function pictureIn(
+	source: SchemeSource,
+	row: WindowRow,
+	drawn: FrameSamples,
+): FixedPicture | null {
+	const picture = fixedPictureOf(drawn);
+	return picture &&
+		fixedPictures(
+			windowSamples(source, row, "collapsed"),
+			windowSamples(source, row, "collapsed-inactive"),
+		)
+		? picture
+		: null;
+}
+
+/**
  * Shoots a window in one state at one size, as `extra` has its page. It is
  * compared with the drawing of a window that has the same boxes: the core gives
  * some kinds fewer than the page asks for.
@@ -281,8 +306,14 @@ async function checkWindowAt(
 		const { image, insets, titleRect } = drawn.compose(width, height, {
 			titleWidthPx: wholeWidth,
 		});
+		// A window that is rolled up to a picture is no larger than that in the
+		// page, and a short title does not fill its place there.
+		const picture = pictureIn(source, row, drawn);
 		// A page with no title cuts none, though a frame can have a place for one.
-		const cutsAlike = wholeWidth === 0 || titleWidth === titleRect.w;
+		const cutsAlike =
+			wholeWidth === 0 ||
+			titleWidth ===
+				(picture ? Math.min(wholeWidth, titleRect.w) : titleRect.w);
 		if (!cutsAlike)
 			say(
 				`  ${name}: the title is ${titleWidth}px wide in the page, not ${titleRect.w}px`,
@@ -303,7 +334,23 @@ async function checkWindowAt(
 			titleRect,
 		];
 		const shown = await shoot(page, box);
-		const result = compare({ name, shown, reference: image, masks }, keep);
+		const result = compare(
+			picture
+				? {
+						name,
+						shown,
+						reference: picture.image,
+						masks: [
+							{
+								...titleRect,
+								x: titleRect.x - picture.at.x,
+								y: titleRect.y - picture.at.y,
+							},
+						],
+					}
+				: { name, shown, reference: image, masks },
+			keep,
+		);
 		if (isRolledUp(state)) return { ...result, fits: cutsAlike, titleWidth };
 
 		const end = await page.locator(TARGET).evaluate((target) => {
@@ -634,13 +681,18 @@ async function checkBoxes(
 	for (const state of ["active", "collapsed"] as const) {
 		if (state === "collapsed" && row.collapsedType === null) continue;
 		const samples = windowSamples(source, row, state) ?? open;
+		// A box that is not on the picture of a rolled up window is hidden.
+		const picture = pictureIn(source, row, samples);
+		const widgets = samples.a.widgets.filter(
+			({ rect }) => !picture || overlap(rect, picture.at),
+		);
 		const met: string[] = [];
 		for (const [title, size] of BOX_WINDOWS) {
 			const page = await host.page(
 				windowQuery(source, row, state, size, { title }),
 			);
 			try {
-				for (const { role } of samples.a.widgets) {
+				for (const { role } of widgets) {
 					const box = page.locator(
 						`${TARGET} > .classicyWindowTitleBar [data-classicy-control="${role}"]`,
 					);

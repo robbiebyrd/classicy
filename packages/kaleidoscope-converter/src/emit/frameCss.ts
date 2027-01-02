@@ -3,6 +3,7 @@ import { type FillPlace, fillLayer } from "../models/fills.ts";
 import {
 	betweenOf,
 	type Fill,
+	type FixedPicture,
 	type FrameState,
 	type LackingFrames,
 	type Run,
@@ -15,7 +16,7 @@ import {
 	type WindowModel,
 } from "../models/frame.ts";
 import type { WindowRow } from "../parts.ts";
-import { createImage, type Image, paste } from "../pixels.ts";
+import { createImage, type Image, paste, type Rect } from "../pixels.ts";
 import type { SchemeSource } from "../read.ts";
 import { BOX_ROLES } from "../sample.ts";
 import type { ArtStore, Rules } from "./sheet.ts";
@@ -992,6 +993,104 @@ function controlRules(
 	];
 }
 
+/**
+ * A window that is rolled up to a picture of its own: no wider than that, with
+ * the title where the scheme has it, cut to its place. It is dragged by all of
+ * it that is no control box. These rules come after those of the open window,
+ * and take back what they lay out.
+ */
+function pictureRules(
+	window: string,
+	pressed: string | null,
+	state: FrameState,
+	{ image, at }: FixedPicture,
+	kind: WindowKind,
+	keep: Keep,
+): string[] {
+	const { titleRect, titleColor, widgets } = state;
+	const inPicture = (rect: Rect): Rect => ({
+		...rect,
+		x: rect.x - at.x,
+		y: rect.y - at.y,
+	});
+	const text = inPicture(titleRect);
+	const url = keep("picture", image);
+	const size = [`width: ${at.w}px`, `height: ${at.h}px`];
+	return [
+		rule(
+			window,
+			[""],
+			`height: ${at.h}px`,
+			`--window-collapsed-height: ${at.h}px`,
+			"--window-collapsed-min-width: 0px",
+			`max-width: ${at.w}px`,
+			"padding: 0",
+			"background: none",
+		),
+		rule(window, withPseudo([""]), "content: none"),
+		rule(
+			window,
+			[BAR],
+			"display: block",
+			...size,
+			"min-height: 0",
+			"padding: 0",
+			"margin: 0",
+			...background(url ? [`${url} 0 0 no-repeat`] : []),
+		),
+		rule(
+			window,
+			[TITLE],
+			"position: absolute",
+			"display: block",
+			"top: 0",
+			"left: 0",
+			...size,
+			"margin: 0",
+		),
+		rule(window, [LEFT, RIGHT, CENTER, ICON], "display: none"),
+		...(text.w > 0
+			? [
+					rule(
+						window,
+						[TEXT],
+						"position: absolute",
+						"display: flex",
+						"justify-content: center",
+						`top: ${text.y}px`,
+						`left: ${text.x}px`,
+						`width: ${text.w}px`,
+						"max-width: none",
+						`height: ${text.h}px`,
+						"padding: 0",
+						"background: none",
+						...(titleColor ? [`color: rgb(${titleColor.join(", ")})`] : []),
+					),
+					rule(
+						window,
+						[`${TEXT} > p`, `${ICON} + .classicyWindowTitleText > p`],
+						"margin: 0",
+						`height: ${text.h}px`,
+						`line-height: ${text.h}px`,
+					),
+				]
+			: [rule(window, [TEXT], "display: none")]),
+		...controlRules(
+			window,
+			pressed,
+			{
+				...state,
+				widgets: widgets.map((widget) => ({
+					...widget,
+					rect: inPicture(widget.rect),
+				})),
+			},
+			kind,
+			keep,
+		),
+	];
+}
+
 /** Takes away what Platinum paints on the parts of a window. */
 const resetRules = (window: string, titleBar: boolean): string[] => [
 	rule(window, [""], "border: 0", "box-shadow: none"),
@@ -1141,6 +1240,15 @@ export function frameRules(
 					? sideBarRules(matched, pressed, state, kind, keep(form))
 					: []),
 			];
+		if (state.fixed)
+			return pictureRules(
+				matched,
+				pressed,
+				state,
+				state.fixed,
+				kind,
+				keep(form),
+			);
 		return [
 			...windowRules(matched, state, collapsed, kind, keep(form)),
 			// A window with no collapsed form keeps the bar it has open.

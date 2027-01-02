@@ -47,6 +47,7 @@ import {
 } from "../pixels.ts";
 import type { SchemeSource } from "../read.ts";
 import { type PartReport, partReport } from "../report.ts";
+import { shownLevel } from "../screenColors.ts";
 import { withSwappedIds } from "../swapIds.ts";
 
 const PUSH: ElementRow = {
@@ -290,7 +291,12 @@ function labelColor({ image, element }: Form, disabled: boolean): string {
 		: textAnchor
 			? pixelAt(inside(textAnchor[0] - 3, width), inside(textAnchor[1], height))
 			: pixelAt(corner, corner);
-	const dark = 0.299 * red + 0.587 * green + 0.114 * blue < 128;
+	// Scriptoscope's rule is for its own, lighter colors.
+	const light =
+		0.299 * shownLevel(red) +
+		0.587 * shownLevel(green) +
+		0.114 * shownLevel(blue);
+	const dark = light < 128;
 	if (disabled) return dark ? "#b0b0b0" : "#707070";
 	return dark ? "#ffffff" : "#000000";
 }

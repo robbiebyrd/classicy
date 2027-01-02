@@ -345,6 +345,21 @@ function convertMenuBar(
 	};
 }
 
+/**
+ * The art of the menus that hang from no title. Where the scheme has none for a
+ * form, it is the other menus': beside them, Platinum's would stand out more.
+ */
+function soloForms(source: SchemeSource): { forms: Forms; borrowed: string[] } {
+	const own = formsOf(source, SOLO_MENU);
+	const menu = formsOf(source, MENU);
+	return {
+		forms: Object.fromEntries(
+			Object.entries(own).map(([name, form]) => [name, form ?? menu[name]]),
+		),
+		borrowed: Object.keys(own).filter((name) => !own[name] && menu[name]),
+	};
+}
+
 /** The lists that one set of menu art is drawn on. */
 interface MenuLists {
 	row: ElementRow;
@@ -392,10 +407,13 @@ function convertLists(
 	old: boolean,
 	scope: string,
 	art: ArtStore,
+	borrowed: readonly string[] = [],
 ): Converted {
 	if (hasNone(forms)) return notConverted(part, old);
 	const picker = new Picker(forms);
 	picker.need(["background", "selected", "divider"], old);
+	if (borrowed.length > 0)
+		picker.reason = BORROWED_REASON(`solo ${listed(borrowed)}`, "menu");
 	const css = new PartRules(scope);
 	const { background, selected, divider } = forms;
 	const lists = [...framed, ...popUp];
@@ -642,7 +660,10 @@ export const convertMenus: ConvertPart = async (source, scope, art) => {
 		[MENU, (forms, old) => convertLists(PULL_DOWNS, forms, old, scope, art)],
 		[
 			SOLO_MENU,
-			(forms, old) => convertLists(SOLO_LISTS, forms, old, scope, art),
+			(_, old) => {
+				const { forms, borrowed } = soloForms(source);
+				return convertLists(SOLO_LISTS, forms, old, scope, art, borrowed);
+			},
 		],
 		[POPUP_MENU, (forms, old) => convertPopUp(forms, old, scope, art)],
 	];

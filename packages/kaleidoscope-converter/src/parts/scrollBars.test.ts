@@ -967,6 +967,16 @@ describe("convertScrollBars", () => {
 		for (const { body } of reset) expect(body).toBe(CLEARED);
 	});
 
+	it("paints the corner between the bars in the window's color", async () => {
+		const corner = `${scope} .classicyScrollAreaCorner, ${scope} .classicyScrollAreaCorner.inactive`;
+		expect(converted.rules.scheme).toContain(
+			`${corner} { background-color: var(--color-window-frame) }`,
+		);
+		expect(converted.rules.reset).toContain(`${corner} { border-color: transp`);
+		const without = await convertWithout([-8286, -8278]);
+		expect(without.rules.scheme).not.toContain("ScrollAreaCorner");
+	});
+
 	it("lists only the ghost forms as unused", () => {
 		expect(
 			converted.reports.filter(({ status }) => status === "unused"),

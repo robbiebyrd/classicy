@@ -39,10 +39,10 @@ describe("convertTheme", () => {
 	it("takes the window colors from the header colors", () => {
 		const converted = convertTheme(source, []);
 		expect(converted.theme.windowColors).toEqual({
-			frame: 0xf4f0e6,
-			border: 0x27251e,
-			borderOutset: 0xfffdf5,
-			borderInset: 0xcfc7b8,
+			frame: 0xf2ede1,
+			border: 0x1a1813,
+			borderOutset: 0xfffcf3,
+			borderInset: 0xc6bcab,
 		});
 		expect(reportOf(converted, "theme.colors")).toEqual({
 			part: "theme.colors",

@@ -141,8 +141,8 @@ const formWith = (colorSamples: unknown): Form => ({
 
 describe("textColor", () => {
 	it("gives the color of a form's text sample", () => {
-		const text = { rgb16: [6682, 6168, 4883], displayRgb: [39, 37, 30] };
-		expect(textColor(formWith({ text }))).toBe("rgb(39 37 30)");
+		const text = { rgb16: [6682, 6168, 4883], displayRgb: [26, 24, 19] };
+		expect(textColor(formWith({ text }))).toBe("rgb(26 24 19)");
 		expect(textColor(formWith({ text: null }))).toBeNull();
 		expect(textColor(formWith(null))).toBeNull();
 		expect(textColor(null)).toBeNull();

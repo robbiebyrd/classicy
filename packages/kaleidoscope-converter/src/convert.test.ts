@@ -32,6 +32,7 @@ import {
 	withBoxPieces,
 	withIcons,
 	withoutElements,
+	withRolledUpPicture,
 	withWindowType,
 } from "./testing/sources.ts";
 import { SCRIPTOSCOPE_VERSION, TOOL_VERSION } from "./version.ts";
@@ -649,6 +650,23 @@ describe("convertSource", () => {
 				"a window that lacks its zoom box shows it all the same while it is open: the scheme draws it as part of the title bar",
 			].join("; "),
 		);
+	});
+
+	it("draws a picture that a window rolls up to whole, whichever boxes it lacks", async () => {
+		const scheme = withBoxPieces(withRolledUpPicture(source), [
+			"document-window",
+		]);
+		const { reports } = await convertWindows(scheme, "", new ArtStore());
+		// Nothing but the boxes that are on the picture, and a window without a
+		// collapse box is never rolled up.
+		expect(reports.find(({ part }) => part === "window.document")).toEqual({
+			part: "window.document",
+			status: "exact",
+			reason:
+				"a window that lacks its close or zoom box shows it all the same while it is rolled up: the scheme draws it as part of the title bar",
+			differingPixels: 0,
+			checkedSizes: ["405x300", "521x375", "200x120", "640x333"],
+		});
 	});
 
 	it("calls a window approximate that hides the title its frame has", async () => {

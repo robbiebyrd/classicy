@@ -22,12 +22,12 @@ import {
 	crop,
 	differingPixels,
 	equalImages,
-	fromPixels,
 	type Image,
 	paste,
 } from "../pixels.ts";
 import type { SchemeSource } from "../read.ts";
 import { type PartReport, partReport } from "../report.ts";
+import { fromDrawing } from "../screenColors.ts";
 
 const BAR: ElementRow = {
 	part: "progress",
@@ -92,7 +92,7 @@ const compose = async (
 		state,
 		...options,
 	});
-	return { image: fromPixels(buffer), phase };
+	return { image: fromDrawing(buffer), phase };
 };
 
 const insideOf = (image: Image, { top, right, bottom, left }: Insets): Image =>

@@ -217,6 +217,12 @@ statuses:
 reads Kaleidoscope schemes and draws them. A part that is a plain picture or a
 color is taken from the scheme as it is, and counts as exact.
 
+**Colors are the scheme's own.** Scriptoscope lightens every color, to show on
+today's screens what an old Macintosh's screen showed. The tool takes that
+back, so a package has the colors that the scheme's file holds, as a screenshot
+of Kaleidoscope has them. Each of a color's red, green and blue can be 1 off,
+out of 255.
+
 **What "unchecked" means for you.** For some parts the tool has no drawing of
 Scriptoscope's to compare its own with. Scriptoscope cannot draw tabs and the
 pane under them, the menu bar, menus and pop-up menus outside a browser. The
@@ -266,7 +272,11 @@ and is checked like the rest. These are not counted as a difference:
   face and black on a light one, or a gray when the button is disabled, by the
   rule Scriptoscope has for such a bevel button.
 - Forms that Kaleidoscope had no art for. The disclosure triangles that point
-  up and down, and the corner where two scroll bars meet, stay Platinum's.
+  up and down stay Platinum's. The corner where two scroll bars meet has the
+  scheme's window color.
+
+Contextual and pop-up menus have art of their own in a scheme. Without it they
+are drawn with the art of the other menus.
 
 **Kaleidoscope's own frame.** Some schemes have no window art and used a frame
 built into Kaleidoscope. Their windows keep Platinum's frame, in the scheme's
@@ -370,7 +380,9 @@ Know these before you rely on a converted look:
   on it, those words can vanish. The converter cannot see such a box. Two
   places keep black words, so give those a light color: a window with a
   `backgroundColor`, and the title of a `ClassicyControlGroup` whose
-  `backgroundColor` is written out, such as `#fff`.
+  `backgroundColor` is written out, such as `#fff`. A window whose
+  `backgroundColor` is `var(--color-system-03)`, Platinum's gray for dialogs, is
+  not one of them: it gets the color and the words of the scheme's dialogs.
 - **Disabled words can be faint.** They keep Classicy's middle gray on every
   background, and a scheme whose dialogs, panes or lists are a middle tone
   hardly shows it.

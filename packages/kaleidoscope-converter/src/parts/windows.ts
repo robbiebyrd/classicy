@@ -22,6 +22,7 @@ import {
 	WINDOW_ROWS,
 	type WindowRow,
 } from "../parts.ts";
+import { crop } from "../pixels.ts";
 import type { SchemeSource } from "../read.ts";
 import { type PartReport, partReport } from "../report.ts";
 import {
@@ -76,7 +77,9 @@ function partModel(
 				width,
 				height,
 			);
-			return drawFrameState(frame, w, h, FRAME_SIZES.title);
+			const drawn = drawFrameState(frame, w, h, FRAME_SIZES.title);
+			// The page's window is no wider than the picture it is rolled up to.
+			return frame.fixed ? crop(drawn, frame.fixed.at) : drawn;
 		},
 	};
 }
@@ -124,8 +127,17 @@ function fixedBoxesNote(
 	if (!kind?.titleBar || !active) return null;
 	const open = fixedBoxes(source, windowType, false);
 	// A window with no form of its own to roll up to keeps the bar it has open.
+	// One that rolls up to a picture shows the boxes that are on it, and is rolled
+	// up by the collapse box alone.
+	const picture = collapsed?.active.fixed && collapsed.active.widgets;
 	const shut =
-		collapsed && collapsedType ? fixedBoxes(source, collapsedType, true) : open;
+		collapsed && collapsedType
+			? fixedBoxes(source, collapsedType, true).filter(
+					(role) =>
+						!picture ||
+						(role !== "collapse" && picture.some((each) => each.role === role)),
+				)
+			: open;
 	const notes = [
 		{ boxes: open.filter((role) => shut.includes(role)), when: "" },
 		{

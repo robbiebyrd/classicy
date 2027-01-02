@@ -11,15 +11,9 @@ import { KEEP_BOX } from "../emit/controlCss.ts";
 import { ArtStore, type Rules, scopeOf } from "../emit/sheet.ts";
 import { BODY_PATTERN_REASON } from "../models/face.ts";
 import { type Converted, type Form, WINDOW_ROWS } from "../parts.ts";
-import {
-	createImage,
-	crop,
-	dataUri,
-	fromPixels,
-	type Image,
-	paste,
-} from "../pixels.ts";
+import { createImage, crop, dataUri, type Image, paste } from "../pixels.ts";
 import { readScheme, type SchemeSource } from "../read.ts";
+import { fromDrawing } from "../screenColors.ts";
 import { withoutElements } from "../testing/sources.ts";
 import { PARTS } from "./index.ts";
 import {
@@ -204,6 +198,12 @@ const ALERTS = ["window.alert", "window.movable-alert"].map(MODAL);
 const OWN_COLOR = ':not([style*="--classicy-window-contents-bg"])';
 const all = (selectors: string[], end = "") =>
 	selectors.map((each) => each + end).join(", ");
+const GRAY = [
+	'.classicyWindowContents[style*="--classicy-window-contents-bg: var(--color-system-03)"]',
+	".classicyAppearanceManagerContent",
+	".classicyKeyboardManagerContent",
+	".classicySoundManagerContent",
+];
 const FACES_KEPT = ["color: var(--color-black)"];
 const facesIn = (from: Converted, parent: string) =>
 	rulesIn(from.rules.reset).filter(
@@ -249,7 +249,7 @@ describe("the tabs, their pane and the header band", () => {
 			const composed = await composeTab(source.owned, { selected });
 			if (!composed) throw new Error("no composition");
 			expect([composed.width, composed.height]).toEqual([18, height]);
-			expect(small.draw(state, 18, height)).toEqual(fromPixels(composed));
+			expect(small.draw(state, 18, height)).toEqual(fromDrawing(composed));
 		}
 
 		for (const [selector, corner, height] of [
@@ -284,9 +284,9 @@ describe("the tabs, their pane and the header band", () => {
 				.map((selector) => schemeOf(selector, "background"));
 			expect(new Set(backgrounds).size, set).toBe(6);
 			const text = `${set}${BUTTON}`;
-			expect(schemeOf(text, "color")).toBe("rgb(39 37 30)");
-			expect(schemeOf(`${text}.selected`, "color")).toBe("rgb(39 37 30)");
-			expect(schemeOf(`${text}:disabled`, "color")).toBe("rgb(118 110 96)");
+			expect(schemeOf(text, "color")).toBe("rgb(26 24 19)");
+			expect(schemeOf(`${text}.selected`, "color")).toBe("rgb(26 24 19)");
+			expect(schemeOf(`${text}:disabled`, "color")).toBe("rgb(99 91 77)");
 		}
 		// A rule with a pressed or a disabled form follows the one at rest.
 		const order = rulesIn(scheme).map(({ selector }) => selector);
@@ -381,7 +381,7 @@ describe("the tabs, their pane and the header band", () => {
 			paste(middle, crop(art, { x: 5, y: 0, w: 5, h: 23 }), 0, 0);
 			const face = createImage(5, 9);
 			for (let i = 0; i < face.data.length; i += 4)
-				face.data.set([244, 240, 230, 255], i);
+				face.data.set([242, 237, 225, 255], i);
 			paste(middle, face, 0, 7);
 			expect(layers[2]).toBe(`url("${dataUri(middle)}") 5px 0 repeat`);
 
@@ -429,7 +429,7 @@ describe("the tabs, their pane and the header band", () => {
 					[0, 1, 13, 14].flatMap((x): [number, number][] =>
 						[0, 1].map((y) => [x, y]),
 					),
-					[39, 37, 30, 255],
+					[26, 24, 19, 255],
 				);
 			const result = await convert(tiled(5, square));
 			expect(reportOf(result, "tabs.large")).toEqual({
@@ -574,8 +574,8 @@ describe("the tabs, their pane and the header band", () => {
 			"content: none",
 		]);
 		for (const [selector, color] of [
-			[HEADER, "rgb(39 37 30)"],
-			[".classicyWindowHeaderDimmed", "rgb(118 110 96)"],
+			[HEADER, "rgb(26 24 19)"],
+			[".classicyWindowHeaderDimmed", "rgb(99 91 77)"],
 		]) {
 			expect(layersOf(schemeOf(selector, "background"))).toHaveLength(9);
 			expect(schemeOf(selector, "color")).toBe(color);
@@ -584,9 +584,9 @@ describe("the tabs, their pane and the header band", () => {
 
 	it("leaves the text's sample pixel out of the pane and the band", () => {
 		// It lies at the middle of the art, whose face hides it.
-		const face = [244, 240, 230, 255];
+		const face = [242, 237, 225, 255];
 		expect(pixelAt(source.element(-9977)?.image ?? null, 6, 6)).toEqual([
-			39, 37, 30, 255,
+			26, 24, 19, 255,
 		]);
 		for (const [part, state] of [
 			["tabs.pane", "large"],
@@ -607,17 +607,17 @@ describe("the tabs, their pane and the header band", () => {
 			`.classicyWindowContentsDimmed ${legend}`,
 		])
 			expect(declarationsOf(converted.rules.scheme, selector)).toEqual([
-				"background-color: rgb(244 240 230)",
+				"background-color: rgb(242 237 225)",
 			]);
 	});
 
 	it("gives the words on a pane the pane's text color", async () => {
 		const DIMMED = ".classicyWindowContentsDimmed";
 		for (const [selector, color] of [
-			[PANE, "rgb(39 37 30)"],
-			[`${SMALL} ${PANE}`, "rgb(39 37 30)"],
-			[`${DIMMED} ${PANE}`, "rgb(118 110 96)"],
-			[`${DIMMED} ${SMALL} ${PANE}`, "rgb(118 110 96)"],
+			[PANE, "rgb(26 24 19)"],
+			[`${SMALL} ${PANE}`, "rgb(26 24 19)"],
+			[`${DIMMED} ${PANE}`, "rgb(99 91 77)"],
+			[`${DIMMED} ${SMALL} ${PANE}`, "rgb(99 91 77)"],
 		])
 			expect(schemeOf(selector, "color"), selector).toBe(color);
 		// A button or a list on the pane that keeps Platinum's face keeps its
@@ -692,7 +692,7 @@ describe("the tabs, their pane and the header band", () => {
 		const blind = await convert(
 			withColors({ [-9983]: { ground: [9, 9, 9], text: [9, 9, 9] } }),
 		);
-		expect(schemeOf(BUTTON, "color")).toBe("rgb(39 37 30)");
+		expect(schemeOf(BUTTON, "color")).toBe("rgb(26 24 19)");
 		expect(schemeOf(BUTTON, "color", blind)).toBeUndefined();
 	});
 
@@ -859,7 +859,7 @@ describe("the header band, against Scriptoscope's drawing", () => {
 		expect(reportOf(result, PART)?.status).toBe("exact");
 		expect(
 			pixelAt(modelOf(result, PART).draw("normal", 90, 30), 45, 15),
-		).toEqual([212, 212, 212, 255]);
+		).toEqual([204, 204, 204, 255]);
 	});
 
 	it("does not write the band's words in the pattern's main color", async () => {
@@ -884,9 +884,7 @@ describe("the header band, against Scriptoscope's drawing", () => {
 				});
 		});
 		expect(schemeOf(HEADER, "color", result)).toBeUndefined();
-		expect(schemeOf(`${HEADER}Dimmed`, "color", result)).toBe(
-			"rgb(118 110 96)",
-		);
+		expect(schemeOf(`${HEADER}Dimmed`, "color", result)).toBe("rgb(99 91 77)");
 	});
 
 	it("says so when the pattern shows through the art's clear pixels", async () => {
@@ -965,7 +963,7 @@ describe("the lists", () => {
 		});
 		expect(resetOf(COLUMN)).toEqual([...KEEP_BOX, "border-bottom: hidden"]);
 		expect(resetOf(".classicyTableHeaderGroup")).toEqual(["background: none"]);
-		expect(schemeOf(COLUMN, "color")).toBe("rgb(39 37 30)");
+		expect(schemeOf(COLUMN, "color")).toBe("rgb(26 24 19)");
 		// The sorted column's header has no art of its own.
 		expect(allRules(converted.rules)).not.toMatch(/ColumnHeader\S*\.selected/);
 
@@ -1015,8 +1013,8 @@ describe("the lists", () => {
 			status: "exact",
 		});
 		const { scheme } = converted.rules;
-		const face = "background-color: rgb(244 240 230)";
-		const text = "color: rgb(39 37 30)";
+		const face = "background-color: rgb(242 237 225)";
+		const text = "color: rgb(26 24 19)";
 		for (const [selector, declarations] of [
 			[".classicyTableContainer", [face]],
 			["tr.classicyTableRow:not(.selected)", [face, text]],
@@ -1029,15 +1027,15 @@ describe("the lists", () => {
 			[
 				`${FINDER_LIST}.classicyTableContainer`,
 				[
-					"background-image: linear-gradient(rgb(244 240 230), rgb(244 240 230))",
+					"background-image: linear-gradient(rgb(242 237 225), rgb(242 237 225))",
 				],
 			],
 			[
 				"tr.classicyTableRow",
 				[
 					// The divider's pattern, which is painted, not its color.
-					"border-top-color: rgb(244 240 230)",
-					"border-bottom-color: rgb(244 240 230)",
+					"border-top-color: rgb(242 237 225)",
+					"border-bottom-color: rgb(242 237 225)",
 				],
 			],
 			[ICON_VIEW, [face]],
@@ -1058,7 +1056,7 @@ describe("the lists", () => {
 				converted.rules.scheme,
 				`${FINDER_LIST} tr.classicyTableRow.selected, .classicyFindFileResults .classicyFindFileResultsList tr.classicyTableRow.selected`,
 			),
-		).toEqual(["background-color: rgb(244 240 230)", "color: rgb(39 37 30)"]);
+		).toEqual(["background-color: rgb(242 237 225)", "color: rgb(26 24 19)"]);
 	});
 
 	it("tells the list's colors apart", async () => {
@@ -1096,16 +1094,16 @@ describe("the lists", () => {
 		});
 		const { scheme } = rules;
 		expect(declarationsOf(scheme, ".classicyTableContainer")).toEqual([
-			"background-color: rgb(207 199 184)",
+			"background-color: rgb(198 188 171)",
 		]);
 		expect(
 			declarationsOf(scheme, `${FINDER_LIST} td.classicyTableCellSorted`),
-		).toEqual(["background-color: rgb(1 2 3)", "color: rgb(39 37 30)"]);
+		).toEqual(["background-color: rgb(1 2 3)", "color: rgb(26 24 19)"]);
 		expect(declarationsOf(scheme, "tr.classicyTableRow")).toContain(
-			"border-top-color: rgb(244 240 230)",
+			"border-top-color: rgb(242 237 225)",
 		);
 		expect(declarationsOf(scheme, ICON_VIEW)).toEqual([
-			"background-color: rgb(255 253 245)",
+			"background-color: rgb(255 252 243)",
 		]);
 		const model = models.find(({ part }) => part === "list.colors");
 		expect(
@@ -1113,11 +1111,11 @@ describe("the lists", () => {
 				pixelAt(model?.draw(state, 3, 2) ?? null, 2, 1),
 			),
 		).toEqual([
-			[207, 199, 184, 255],
-			[207, 199, 184, 255],
+			[198, 188, 171, 255],
+			[198, 188, 171, 255],
 			[1, 2, 3, 255],
-			[244, 240, 230, 255],
-			[255, 253, 245, 255],
+			[242, 237, 225, 255],
+			[255, 252, 243, 255],
 		]);
 	});
 
@@ -1141,7 +1139,7 @@ describe("the lists", () => {
 		// The rows show the list's, and do not each start it anew.
 		expect(
 			declarationsOf(scheme, "tr.classicyTableRow:not(.selected)"),
-		).toEqual(["background-color: transparent", "color: rgb(39 37 30)"]);
+		).toEqual(["background-color: transparent", "color: rgb(26 24 19)"]);
 		expect(
 			schemeOf(
 				".classicyListBox:not(.disabled) .classicyListBoxViewport",
@@ -1155,7 +1153,7 @@ describe("the lists", () => {
 			`${FINDER_LIST}.classicyTableContainer`,
 		);
 		expect(finder).toEqual([
-			`background-image: linear-gradient(rgb(244 240 230), rgb(244 240 230)), ${propertyOf(list, "background-image")}`,
+			`background-image: linear-gradient(rgb(242 237 225), rgb(242 237 225)), ${propertyOf(list, "background-image")}`,
 			"background-position: var(--classicy-table-sorted-start) top, 0 0",
 			"background-size: var(--classicy-table-sorted-width) 100%, auto",
 			"background-repeat: no-repeat, repeat",
@@ -1274,7 +1272,7 @@ describe("the lists", () => {
 				bare.rules.scheme,
 				`${FINDER_LIST} td.classicyTableCellSorted`,
 			),
-		).toEqual(["background-color: rgb(244 240 230)"]);
+		).toEqual(["background-color: rgb(242 237 225)"]);
 		// Platinum's lines stay.
 		expect(bare.rules.scheme).not.toContain("border-top-color");
 
@@ -1299,6 +1297,28 @@ it("gives the core's black words in a row the list's text color", async () => {
 	).toEqual([]);
 });
 
+describe("the names of the icons in a Finder window", () => {
+	const name = `${ICON_VIEW} .classicyIcon:not(.selected) p`;
+	const named = async (ground: Rgb, text: Rgb | null) =>
+		rulesIn(
+			(await convert(withColors({ [-9551]: { ground, text } }))).rules.scheme,
+		).find(({ selector }) => selector === name)?.declarations;
+
+	it("have no pale box of their own on the scheme's color", async () => {
+		const clear = "background-color: transparent";
+		expect(await named([201, 202, 203], null)).toEqual([clear]);
+		expect(await named([1, 2, 3], [201, 202, 203])).toEqual([
+			clear,
+			"color: rgb(201 202 203)",
+		]);
+	});
+
+	it("keep the box where the words would not show without it", async () => {
+		expect(await named([1, 2, 3], null)).toBeUndefined();
+		expect(await named([201, 202, 203], [190, 190, 190])).toBeUndefined();
+	});
+});
+
 describe("the desktop's text and the dialogs", () => {
 	it("writes the desktop text's colors", () => {
 		expect(reportOf(converted, "desktop.text")).toEqual({
@@ -1311,7 +1331,7 @@ describe("the desktop's text and the dialogs", () => {
 				".classicyDesktopIcon:not(.selected) p",
 			),
 			// The pattern, which is one color, not the color the record points at.
-		).toEqual(["color: rgb(39 37 30)", "background: rgb(244 240 230)"]);
+		).toEqual(["color: rgb(26 24 19)", "background: rgb(242 237 225)"]);
 	});
 
 	it("draws the desktop text's pattern, and no text in its color", async () => {
@@ -1440,6 +1460,59 @@ describe("the desktop's text and the dialogs", () => {
 		]);
 		expect(await inheriting([0, 0, 0], [10, 10, 10])).toEqual([words, words]);
 		expect(await inheriting([0, 0, 0], [0, 0, 0])).toEqual([]);
+	});
+
+	it("gives the windows in Platinum's dialog gray the dialogs' color", async () => {
+		const color = {
+			as: -9548,
+			ground: [1, 2, 3] as Rgb,
+			text: [201, 202, 203] as Rgb,
+		};
+		const result = await convert(withColors({ [-9776]: color }));
+		const legend = " .classicyControlGroupLegend:not(.classicyTabsHolder *)";
+		// By their own `backgroundColor`, and the three control panels that
+		// paint it in their own sheets.
+		for (const contents of GRAY) {
+			expect(declarationsOf(result.rules.scheme, contents)).toEqual([
+				"background-color: rgb(1 2 3)",
+				"color: rgb(201 202 203)",
+			]);
+			// The boxes in it that are painted in the window's color.
+			expect(declarationsOf(result.rules.scheme, `${contents} > *`)).toEqual([
+				"--classicy-window-contents-bg: rgb(1 2 3)",
+			]);
+			// A group box's title hides the box's line, but not on a tab pane.
+			expect(declarationsOf(result.rules.scheme, contents + legend)).toEqual([
+				"background-color: rgb(1 2 3)",
+			]);
+			expect(facesIn(result, contents)).toHaveLength(1);
+			expect(inheritingIn(result, contents)).toHaveLength(1);
+		}
+		const modal =
+			'[style*="--classicy-window-contents-bg: var(--color-system-03)"]';
+		expect(declarationsOf(result.rules.scheme, all(DIALOGS, modal))).toEqual([
+			"background-color: rgb(1 2 3)",
+			"color: rgb(201 202 203)",
+		]);
+		expect(
+			declarationsOf(result.rules.scheme, all(DIALOGS, modal + legend)),
+		).toEqual(["background-color: rgb(1 2 3)"]);
+		// An alert's color is often a warning's.
+		const alert = await convert(withColors({ [-9774]: color }));
+		for (const contents of GRAY)
+			expect(alert.rules.scheme).not.toContain(contents);
+
+		const pattern = dotted([10, 20, 30], [40, 50, 60]);
+		const tiled = await convert(
+			withColors({ [-9776]: { as: -9548, pattern } }),
+		);
+		expect(schemeOf(GRAY[0], "background", tiled)).toMatch(
+			/^url\("data:[^"]*"\) 0 0 repeat rgb\(10 20 30\)$/,
+		);
+		expect(declarationsOf(tiled.rules.scheme, `${GRAY[0]} > *`)).toEqual([
+			"--classicy-window-contents-bg: rgb(10 20 30)",
+			"image-rendering: auto",
+		]);
 	});
 
 	it("says so of an alert that has the dialogs' colors", async () => {

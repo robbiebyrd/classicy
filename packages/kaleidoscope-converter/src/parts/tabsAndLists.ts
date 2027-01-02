@@ -282,6 +282,8 @@ export function colorOf(form: Form | null, ground = faceColor(form)): string[] {
 	return color && !(ground && color === rgb(ground)) ? [`color: ${color}`] : [];
 }
 
+const BLACK: Color = [0, 0, 0];
+
 /** How well one color shows on another, from 1 to 21, as WCAG 2 counts it. */
 export function contrast(a: Color, b: Color): number {
 	const [light, dark] = [a, b]
@@ -1145,6 +1147,16 @@ function convertListColors(
 				`.classicyScrollAreaViewport:has(> .classicyWindowContentsInner > ${view})`,
 				[...face, ...scrolled(iconView)],
 			);
+		// The core lays a box of pale white behind each name, for a pattern that
+		// can be under it. Kaleidoscope draws the name on the window's color.
+		const words = forms.iconView?.element.colorSamples?.text?.displayRgb;
+		const own = colorOf(forms.iconView, iconView.color);
+		const shown = own.length > 0 && words ? words : BLACK;
+		if (contrast(shown, iconView.color) >= LEGIBLE)
+			scheme += rule(scope, `${view} .classicyIcon:not(.selected) p`, [
+				CLEAR,
+				...own,
+			]);
 	}
 
 	const missing = Object.entries({ background, sort: own, divider, iconView })
@@ -1222,6 +1234,53 @@ const OWN_FACE =
 	":not(.finderOpenWithWindow, .finderOpenWithAlertWindow) .classicyWindowContentsModal";
 /** A window that was given a `backgroundColor`, which its contents hold. */
 const OWN_COLOR = '[style*="--classicy-window-contents-bg"]';
+/** One that was given Platinum's gray of dialogs, as most control panels are. */
+const OWN_GRAY =
+	'[style*="--classicy-window-contents-bg: var(--color-system-03)"]';
+/** The title of a group box, which hides the box's line; not on a tab pane. */
+const GROUP_TITLE = " .classicyControlGroupLegend:not(.classicyTabsHolder *)";
+/** What is in that gray with no dialog around it. */
+const GRAY_CONTENTS = [
+	`.classicyWindowContents${OWN_GRAY}`,
+	".classicyAppearanceManagerContent",
+	".classicyKeyboardManagerContent",
+	".classicySoundManagerContent",
+];
+
+/** The colors of the dialogs on other contents that Platinum has in their gray. */
+function grayRules(
+	form: Form | null,
+	ground: Ground,
+	scope: string,
+	art: ArtStore,
+	name: string,
+): Rules {
+	const text = colorOf(form, ground.color);
+	const value = groundValue(ground, art, name);
+	const words = (contents: string) =>
+		keepOwnFaces(scope, contents, [...OWN_FACES, ".classicyTabsHolder"]) +
+		inheritWords(scope, contents, hidesLinks(form, ground.color));
+	return {
+		reset: text.length > 0 ? GRAY_CONTENTS.map(words).join("") : "",
+		scheme: GRAY_CONTENTS.map(
+			(contents) =>
+				rule(scope, contents, [
+					...(ground.pattern
+						? [`background: ${value}`, "image-rendering: pixelated"]
+						: [flat(ground.color)]),
+					...text,
+				]) +
+				rule(scope, contents + GROUP_TITLE, [
+					ground.pattern ? `background: ${value}` : flat(ground.color),
+				]) +
+				// What in the contents is painted in their color reads it here.
+				rule(scope, `${contents} > *`, [
+					`--classicy-window-contents-bg: ${rgb(ground.color)}`,
+					...(ground.pattern ? ["image-rendering: auto"] : []),
+				]),
+		).join(""),
+	};
+}
 
 /** The colors of one element on the contents of these kinds of window. */
 function modalRules(
@@ -1244,9 +1303,6 @@ function modalRules(
 		`${ground.pattern ? "background" : "background-color"}: var(--classicy-window-contents-bg, ${value})`,
 		...(ground.pattern ? ["image-rendering: pixelated"] : []),
 	];
-	// The title of a group box hides the box's line; on a tab pane it has the
-	// pane's color.
-	const legend = " .classicyControlGroupLegend:not(.classicyTabsHolder *)";
 	// The words in the contents inherit it, the titles of group boxes too.
 	const text = colorOf(form, ground.color);
 	const modal = ".classicyWindowContentsModal";
@@ -1262,7 +1318,14 @@ function modalRules(
 				? rule(scope, all(" > *"), ["image-rendering: auto"])
 				: "") +
 			(text.length > 0 ? rule(scope, all(`:not(${OWN_COLOR})`), text) : "") +
-			rule(scope, all(legend), face),
+			rule(scope, all(GROUP_TITLE), face) +
+			rule(scope, all(OWN_GRAY), [
+				ground.pattern ? `background: ${value}` : `background-color: ${value}`,
+				...text,
+			]) +
+			rule(scope, all(OWN_GRAY + GROUP_TITLE), [
+				ground.pattern ? `background: ${value}` : `background-color: ${value}`,
+			]),
 	};
 }
 
@@ -1286,15 +1349,12 @@ function convertDialogColors(
 			: ground.pattern
 				? TITLE_PATTERN_REASON
 				: null;
+		const colors = [form, ground, scope, art, part.replace(".", "-")] as const;
 		return {
-			rules: modalRules(
-				windows,
-				form,
-				ground,
-				scope,
-				art,
-				part.replace(".", "-"),
-			),
+			rules: mergeRules([
+				modalRules(windows, ...colors),
+				...(part === DIALOG_COLORS.part ? [grayRules(...colors)] : []),
+			]),
 			reports: [
 				reason ? { part, status: "approximate", reason } : partReport(part, []),
 			],

@@ -1,12 +1,8 @@
 import { drawFrameState } from "./models/drawFrame.ts";
 import type { FrameState } from "./models/frame.ts";
-import {
-	differingPixels,
-	fromPixels,
-	type Image,
-	type Rect,
-} from "./pixels.ts";
+import { differingPixels, type Image, type Rect } from "./pixels.ts";
 import { contentSize, FRAME_SIZES, type FrameSamples } from "./sample.ts";
+import { fromDrawing } from "./screenColors.ts";
 
 /**
  * The content sizes a frame is checked at. No model is fitted at any of them.
@@ -141,7 +137,7 @@ export async function tryCompose(
 	run: () => Pixels | Promise<Pixels>,
 ): Promise<Image | null> {
 	try {
-		return fromPixels(await run());
+		return fromDrawing(await run());
 	} catch {
 		return null;
 	}

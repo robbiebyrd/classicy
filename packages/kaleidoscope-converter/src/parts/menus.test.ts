@@ -82,7 +82,7 @@ const underGlyph = (glyph: number, id: number) =>
 		each.replace(/^background: /, () => `background: ${glyphUrl(glyph)}, `),
 	);
 
-const INK = "color: rgb(39 37 30)";
+const INK = "color: rgb(26 24 19)";
 const PAPER = "color: rgb(255 255 255)";
 /** The source with the element `id` changed. */
 const withElement = (
@@ -197,6 +197,38 @@ describe("convertMenus", () => {
 		);
 	});
 
+	it("draws them from the menus' art where the scheme has no solo set", async () => {
+		const reportOf = async (ids: number[]) => {
+			const { reports } = await convert(withoutElements(source, ids));
+			return reports.find(({ part }) => part === "menu.solo");
+		};
+		const { rules } = await convert(
+			withoutElements(source, [-12234, -12233, -12232]),
+		);
+		expect(rules.scheme).toContain(
+			rule(scope, SOLO_LISTS.join(", "), [...artOf(-12237), INK]),
+		);
+		expect(rules.scheme).toContain(
+			rule(
+				scope,
+				[each(CONTEXT_MENUS, SELECTED), KEYBOARD_ITEM, HIGHLIGHT].join(", "),
+				[...artOf(-12236), PAPER],
+			),
+		);
+		expect(await reportOf([-12234, -12233, -12232])).toEqual({
+			part: "menu.solo",
+			status: "approximate",
+			reason:
+				"no solo background, selected and divider art; the menu art is used",
+		});
+		expect(await reportOf([-12233])).toMatchObject({
+			reason: "no solo selected art; the menu art is used",
+		});
+		expect(
+			await reportOf([-12237, -12236, -12235, -12234, -12233, -12232]),
+		).toMatchObject({ status: "not-converted" });
+	});
+
 	it("highlights one item of a bevel button's menu", () => {
 		expectScheme(
 			[
@@ -214,7 +246,7 @@ describe("convertMenus", () => {
 		expectScheme(`${root}.open`, [...textArt(-8206), INK]);
 		expectScheme(`${root}.disabled`, [
 			...textArt(-8208),
-			"color: rgb(118 110 96)",
+			"color: rgb(99 91 77)",
 		]);
 		expectScheme(indicator, underGlyph(-8198, -8204));
 		expectScheme(`${indicator}.open`, underGlyph(-8197, -8203));
@@ -298,7 +330,7 @@ describe("convertMenus", () => {
 	it("draws a scroll arrow on the menu's face, over the row beneath", () => {
 		for (const set of [PULL_DOWNS, SOLO_LISTS])
 			expectScheme(each(set, [SCROLL_ARROW]), [
-				"background-color: rgb(255 253 245)",
+				"background-color: rgb(255 252 243)",
 				INK,
 			]);
 	});
@@ -382,7 +414,6 @@ describe("convertMenus", () => {
 			],
 			[[-12231, -12230], 0, "no grip art; Platinum's is kept"],
 			[[-12236], 1, "no selected art; Platinum's is kept"],
-			[[-12233, -12232], 2, "no selected and divider art; Platinum's is kept"],
 		] as const) {
 			const { reports } = await convert(withoutElements(source, [...ids]));
 			expect(reports).toEqual(
@@ -575,11 +606,14 @@ describe("convertMenus", () => {
 		);
 		// One part alone, and the art of a pop-up button's one half.
 		const some = await convert(
-			withoutElements(source, [-12234, -12233, -12232, -8204]),
+			withoutElements(
+				source,
+				[-12237, -12236, -12235, -12234, -12233, -12232, -8204],
+			),
 		);
 		expect(some.reports.map(({ status }) => status)).toEqual([
 			"unchecked",
-			"unchecked",
+			"not-converted",
 			"not-converted",
 			"not-converted",
 		]);

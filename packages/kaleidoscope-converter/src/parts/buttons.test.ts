@@ -15,10 +15,10 @@ import {
 	crop,
 	differingPixels,
 	equalImages,
-	fromPixels,
 	type Image,
 } from "../pixels.ts";
 import { readScheme, type SchemeSource } from "../read.ts";
+import { fromDrawing } from "../screenColors.ts";
 import { withSwappedIds } from "../swapIds.ts";
 import { withoutElements } from "../testing/sources.ts";
 import { BUTTON_ROWS, convertButtons } from "./buttons.ts";
@@ -187,9 +187,9 @@ describe("the push button", () => {
 			checkedSizes: ["97x27"],
 		});
 		const colors = [
-			["button.classicyButton", "rgb(39 37 30)"],
-			[PRESSED, "rgb(244 240 230)"],
-			[".classicyButton:disabled", "rgb(118 110 96)"],
+			["button.classicyButton", "rgb(26 24 19)"],
+			[PRESSED, "rgb(242 237 225)"],
+			[".classicyButton:disabled", "rgb(99 91 77)"],
 		];
 		const backgrounds = colors.map(([selector, color]) => {
 			const declarations = declarationsOf(converted.rules.scheme, selector);
@@ -332,11 +332,12 @@ describe("the text of a button whose form names no color", () => {
 	const NORMAL_PUSH = "button.classicyButton";
 	const DIMMED_PUSH = ".classicyButton:disabled";
 
-	// Scriptoscope's rule for a face with no sample of its text.
+	// Scriptoscope's rule for a face with no sample of its text. It goes by the
+	// lighter color that it makes of this one: 127 of 109, and 129 of 111.
 	it.each([
 		["dark", 0, "#ffffff", "#b0b0b0"],
-		["dark", 127, "#ffffff", "#b0b0b0"],
-		["light", 129, "#000000", "#707070"],
+		["dark", 109, "#ffffff", "#b0b0b0"],
+		["light", 111, "#000000", "#707070"],
 		["light", 255, "#000000", "#707070"],
 	])("shows on a %s face of %i in every state", async (_, face, on, dimmed) => {
 		const from = unnamed(face);
@@ -454,7 +455,7 @@ describe("the default ring", () => {
 			});
 			if (!composed) throw new Error("no composition");
 			expect(model?.draw(disabled ? "disabled" : "normal", 105, 35)).toEqual(
-				fromPixels(composed),
+				fromDrawing(composed),
 			);
 		}
 		expect(model?.draw("pressed", 105, 35)).toBeNull();
@@ -535,11 +536,11 @@ describe("the bevel buttons", () => {
 		const { scheme } = converted.rules;
 		const colorOf = (selector: string) =>
 			propertyOf(declarationsOf(scheme, selector), "color");
-		expect(colorOf(NORMAL)).toBe("rgb(39 37 30)");
+		expect(colorOf(NORMAL)).toBe("rgb(26 24 19)");
 		expect(colorOf(`${NORMAL}.checked, ${NORMAL}.mixed`)).toBe(
-			"rgb(255 253 245)",
+			"rgb(255 252 243)",
 		);
-		expect(colorOf(`${NORMAL}.disabled`)).toBe("rgb(118 110 96)");
+		expect(colorOf(`${NORMAL}.disabled`)).toBe("rgb(99 91 77)");
 	});
 
 	// `off` is not here: a button without it is not converted. Six rules have six
@@ -602,7 +603,7 @@ describe("the bevel buttons", () => {
 				});
 				if (!composed) throw new Error("no composition");
 				const model = converted.models.find((each) => each.part === part);
-				expect(model?.draw(state, 83, 33), part).toEqual(fromPixels(composed));
+				expect(model?.draw(state, 83, 33), part).toEqual(fromDrawing(composed));
 			}
 		} finally {
 			large.dispose();
@@ -729,7 +730,7 @@ describe("the bevel buttons", () => {
 				});
 				const button = model?.draw("on", width, height);
 				if (!composed || !button) throw new Error("no drawing");
-				differing += differingPixels(button, fromPixels(composed));
+				differing += differingPixels(button, fromDrawing(composed));
 			}
 			expect(reportOf(drawn, "bevel-button.large")).toEqual({
 				...LARGE_EXACT,
@@ -809,7 +810,7 @@ describe("the bevel buttons", () => {
 			const large = mixed.models.find(
 				({ part }) => part === "bevel-button.large",
 			);
-			expect(large?.draw("mixed", 70, 40)).toEqual(fromPixels(composed));
+			expect(large?.draw("mixed", 70, 40)).toEqual(fromDrawing(composed));
 			expect(
 				rulesIn(mixed.rules.scheme).map(({ selector }) => selector),
 			).toContain(`${LARGE}.mixed`);
@@ -864,7 +865,7 @@ describe("the bevel buttons", () => {
 			const small = mixed.models.find(
 				({ part }) => part === "bevel-button.small",
 			);
-			expect(small?.draw("mixed", 70, 40)).toEqual(fromPixels(composed));
+			expect(small?.draw("mixed", 70, 40)).toEqual(fromDrawing(composed));
 			expect(mixed.reports.filter(({ status }) => status === "unused")).toEqual(
 				[
 					{ part: "bevel-button.small#mixedPressed", status: "unused" },
