@@ -6,7 +6,7 @@ status: pending
 priority: "3"
 effort: XL
 created: "2027-01-02T04:17:29.472Z"
-updated: "2027-01-02T04:17:29.472Z"
+updated: "2027-01-02T04:25:15.638Z"
 tags:
   - appearance-package
   - os2
@@ -45,11 +45,19 @@ links:
 
 **Related work.** Pull request 423 (open) adds optional layout keys and 55 icon kinds to the core, so a new package has more keys to cover once it merges.
 
+## Decisions
+
+- **The model is OS/2 Warp 4, September 1996.** — Robbie, 2027-01-02. Its WarpCenter bar is close to the taskbar Classicy has, and a Warp 3 theme can be added later.
+
+### Rejected alternatives
+
+- **Warp 3 as the model.** — Robbie chose Warp 4. Its LaunchPad resembles no existing part of Classicy.
+- **Both releases as two themes of one package.** — Robbie chose Warp 4. A theme can not change a package's layout, so one release would have the wrong launcher.
+
 ## Open Questions
 
-- [ ] Release: which version of OS/2 is the model, Warp 4, Warp 3 or both? — Robbie
-- [ ] Depth: the look alone, or the Workplace Shell's behavior too (WarpCenter or LaunchPad, Window List, minimized windows, mouse button 2)? — Robbie
+- [ ] Depth: the look alone, or the Workplace Shell's behavior too (WarpCenter, Window List, minimized windows, mouse button 2)? — Robbie
 - [ ] Art: may the package carry IBM's own icons, cursors, sounds and bitmaps, as the Windows 98 package carries Microsoft's, or is everything redrawn? — Robbie
-- [ ] Font: how is WarpSans or System Proportional supplied?
+- [ ] Font: how is WarpSans supplied?
 - [ ] Base: does the work start from main, or wait for pull request 423?
 - [ ] Testing: which captures are the reference, and who can run Warp to make them?
