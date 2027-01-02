@@ -74,7 +74,7 @@ them all.
   `test/thirdParty.test.ts` and `scripts/schemes.lock.json`, and wherever else
   the commit is written (`git grep` it). Run `check:pixels` after either.
 - `vendor/` and the fixture (`test/fixtures/`) are never edited or formatted.
-- No example scheme, art cut from one, or converted package is ever
-  committed: they are their authors'. Downloads stay in `.work/`, ignored.
+- Commit no scheme, cut art or converted package: they are their authors'. Only
+  `example/`'s macSolaris is: freeware, beside its readme. Downloads: `.work/`.
 - Modules under `src/` write through `CliIo`, never `console.*`. The
   TypeScript is erasable, with `.ts` imports: Node runs it directly.

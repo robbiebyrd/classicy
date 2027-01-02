@@ -64,3 +64,6 @@ packages/kaleidoscope-converter/.work
 packages/kaleidoscope-converter/src/inherited.css
 # ...and its copy of the StuffIt decoder, whose own `dist` is committed
 !packages/kaleidoscope-converter/vendor/stuffit-wasm/dist
+
+# The example's converted scheme: copies of the pictures inside its JavaScript
+example/classicy-appearance-macsolaris/art

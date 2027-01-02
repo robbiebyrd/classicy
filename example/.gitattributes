@@ -1,0 +1,6 @@
+# Written by @classicy/kaleidoscope-converter, which checks each file's digest
+# before it replaces the package: no line ending is changed, and GitHub folds
+# the files in a diff.
+classicy-appearance-macsolaris/** linguist-generated -text
+# The scheme's archive and readme, as their author made them.
+public/schemes/** -text

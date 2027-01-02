@@ -74,7 +74,26 @@ A background extension with no window: it appears in the startup parade and in `
 
 ## Appearances
 
-The app loads all three Appearance Packages (Platinum, System 7 and Windows 98); switch between them in the Appearance control panel's Packages tab. Under Windows 98 the desktop becomes the Windows 98 shell: a taskbar with the Start menu (CTRL+ESC), Quick Launch (where Demo, marked `showInQuickLaunch`, has a button), a button per window, and the status area holding the Control Strip's modules, the Demo Extension's indicator and the clock; windows minimize to the taskbar, maximize to the work area and carry their own menu bars. The app passes `userName="Guest"`, so the Start menu offers Log Off Guest....
+The app loads Classicy's three Appearance Packages (Platinum, System 7 and Windows 98) and [a converted Kaleidoscope scheme](#a-converted-kaleidoscope-scheme); switch between them in the Appearance control panel's Packages tab. Under Windows 98 the desktop becomes the Windows 98 shell: a taskbar with the Start menu (CTRL+ESC), Quick Launch (where Demo, marked `showInQuickLaunch`, has a button), a button per window, and the status area holding the Control Strip's modules, the Demo Extension's indicator and the clock; windows minimize to the taskbar, maximize to the work area and carry their own menu bars. The app passes `userName="Guest"`, so the Start menu offers Log Off Guest....
+
+### A converted Kaleidoscope scheme
+
+`classicy-appearance-macsolaris/` is a whole Appearance Package that no one wrote by hand. [`@classicy/kaleidoscope-converter`](../packages/kaleidoscope-converter/README.md) made it from macSolaris, a scheme by Norbert Landsteiner (2002) that gives the Mac the look of Sun's Solaris CDE desktop. The app installs the folder as a dependency and imports it once, in `src/app.tsx`, as any host would.
+
+To see it, open the Appearance control panel's Packages tab and choose macSolaris. The folder's own `README.md` says which parts match the scheme exactly and which do not.
+
+Convert it again after Classicy moves to a new minor version, or after a change to Platinum's styles or to the converter. From the repository root:
+
+```sh
+pnpm --filter @classicy/kaleidoscope-converter build
+pnpm --filter classicy-example convert:macsolaris
+```
+
+That also writes `art/`: a PNG copy of each picture the package holds, one for every piece and state of a part, for you to look at. The page draws the pictures inside `styles.js` and `index.js`, so Git ignores the copies.
+
+**What is not the scheme's.** Parts that a scheme has no art for are Platinum's, such as the Control Strip and the Application Switcher. About This Computer and the setup assistant keep their own grays.
+
+**The scheme's terms.** macSolaris is freeware: its author lets anyone distribute it as long as its readme comes with it. The original archive and that readme are in `public/schemes/macsolaris/`, so the built site serves them too. Keep them there as long as the package is here. ("Do not publish" in the package's own `README.md` is about npm.) The archive comes from [Mac Themes Garden](https://macthemes.garden/themes/8ba34a581676-macSolaris).
 
 ---
 

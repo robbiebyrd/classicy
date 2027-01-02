@@ -18,7 +18,8 @@
 			"!!**/*.svg",
 			"!!packages/appearance/*/src/assets/sounds/**/*.json",
 			"!!packages/appearance/platinum/resources/app-icons/index.json",
-			"!!packages/kaleidoscope-converter/vendor"
+			"!!packages/kaleidoscope-converter/vendor",
+			"!!example/classicy-appearance-macsolaris"
 		]
 	},
 	"formatter": {

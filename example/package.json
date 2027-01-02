@@ -8,6 +8,7 @@
 		"build": "tsc -b && vite build",
 		"lint": "biome check .",
 		"preview": "vite preview",
+		"convert:macsolaris": "node ../packages/kaleidoscope-converter/bin/classicy-kaleidoscope-converter.js public/schemes/macsolaris/macsolaris.sit --force",
 		"use:local": "pnpm add @classicy/classicy@workspace:* && pnpm install",
 		"use:published": "pnpm add @classicy/classicy@latest",
 		"proxy": "pnpm proxy:up",
@@ -20,6 +21,7 @@
 		"@classicy/appearance-system7": "workspace:*",
 		"@classicy/appearance-windows98": "workspace:*",
 		"@classicy/classicy": "workspace:*",
+		"classicy-appearance-macsolaris": "link:./classicy-appearance-macsolaris",
 		"dompurify": "^3.5.0",
 		"react": "^19.1.0",
 		"react-dom": "^19.1.0"

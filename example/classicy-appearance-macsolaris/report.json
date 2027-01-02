@@ -1,0 +1,888 @@
+{
+  "generator": "@classicy/kaleidoscope-converter",
+  "versions": {
+    "tool": "4.7.7",
+    "scriptoscope": "0.11.0"
+  },
+  "scheme": {
+    "name": "macSolaris",
+    "file": "macsolaris.sit",
+    "sha256": "c51b5bb0bed0100534369d1c735c2f70db5b683555a5f54b5c81acd2c5427112"
+  },
+  "package": {
+    "id": "kaleidoscope-macsolaris",
+    "name": "macSolaris"
+  },
+  "parts": [
+    {
+      "part": "window.document",
+      "status": "approximate",
+      "reason": "a title that fills its bar is cut elsewhere, in a window with no zoom box",
+      "differingPixels": 136,
+      "checkedSizes": [
+        "405x300",
+        "521x375",
+        "200x120",
+        "640x333"
+      ]
+    },
+    {
+      "part": "window.document.grow-box",
+      "status": "exact"
+    },
+    {
+      "part": "window.movable-modal",
+      "status": "approximate",
+      "reason": "a title that fills its bar is cut elsewhere",
+      "differingPixels": 68,
+      "checkedSizes": [
+        "405x300",
+        "521x375",
+        "200x120",
+        "640x333"
+      ]
+    },
+    {
+      "part": "window.movable-modal.grow-box",
+      "status": "exact"
+    },
+    {
+      "part": "window.dialog",
+      "status": "exact",
+      "differingPixels": 0,
+      "checkedSizes": [
+        "405x300",
+        "521x375",
+        "200x120",
+        "640x333"
+      ]
+    },
+    {
+      "part": "window.alert",
+      "status": "exact",
+      "differingPixels": 0,
+      "checkedSizes": [
+        "405x300",
+        "521x375",
+        "200x120",
+        "640x333"
+      ]
+    },
+    {
+      "part": "window.movable-alert",
+      "status": "approximate",
+      "reason": "a title that fills its bar is cut elsewhere",
+      "differingPixels": 68,
+      "checkedSizes": [
+        "405x300",
+        "521x375",
+        "200x120",
+        "640x333"
+      ]
+    },
+    {
+      "part": "window.utility-titled",
+      "status": "approximate",
+      "reason": "a title that fills its bar is cut elsewhere, in a window with no zoom box",
+      "differingPixels": 120,
+      "checkedSizes": [
+        "405x300",
+        "521x375",
+        "200x120",
+        "640x333"
+      ]
+    },
+    {
+      "part": "window.utility-titled.grow-box",
+      "status": "exact"
+    },
+    {
+      "part": "window.utility-untitled",
+      "status": "not-converted",
+      "reason": "the scheme has no art for it"
+    },
+    {
+      "part": "window.utility-side",
+      "status": "exact",
+      "differingPixels": 0,
+      "checkedSizes": [
+        "405x300",
+        "521x375",
+        "200x120",
+        "640x333"
+      ],
+      "reason": "a window that lacks its close box shows it all the same: the scheme draws it as part of the title bar"
+    },
+    {
+      "part": "window.utility-side.grow-box",
+      "status": "not-converted",
+      "reason": "the scheme has no art for it"
+    },
+    {
+      "part": "window.popup",
+      "status": "unchecked",
+      "reason": "Scriptoscope has no drawing to check it against"
+    },
+    {
+      "part": "window.popup.grow-box",
+      "status": "exact"
+    },
+    {
+      "part": "window.zoom-alternate",
+      "status": "exact"
+    },
+    {
+      "part": "button.push",
+      "status": "exact",
+      "differingPixels": 0,
+      "checkedSizes": [
+        "97x27"
+      ]
+    },
+    {
+      "part": "button.default-ring",
+      "status": "exact",
+      "differingPixels": 0,
+      "checkedSizes": [
+        "97x27"
+      ]
+    },
+    {
+      "part": "bevel-button.small",
+      "status": "exact",
+      "differingPixels": 0,
+      "checkedSizes": [
+        "83x33"
+      ]
+    },
+    {
+      "part": "bevel-button.normal",
+      "status": "exact",
+      "differingPixels": 0,
+      "checkedSizes": [
+        "83x33"
+      ]
+    },
+    {
+      "part": "bevel-button.large",
+      "status": "not-converted",
+      "reason": "the scheme has no art for it"
+    },
+    {
+      "part": "checkbox",
+      "status": "exact"
+    },
+    {
+      "part": "checkbox.alternate",
+      "status": "exact"
+    },
+    {
+      "part": "radio",
+      "status": "exact"
+    },
+    {
+      "part": "little-arrows",
+      "status": "exact"
+    },
+    {
+      "part": "disclosure",
+      "status": "exact"
+    },
+    {
+      "part": "scroll-bar.horizontal",
+      "status": "exact",
+      "differingPixels": 0,
+      "checkedSizes": [
+        "120x16",
+        "201x16"
+      ]
+    },
+    {
+      "part": "scroll-bar.horizontal#ghost",
+      "status": "unused"
+    },
+    {
+      "part": "scroll-bar.vertical",
+      "status": "exact",
+      "differingPixels": 0,
+      "checkedSizes": [
+        "16x120",
+        "16x201"
+      ]
+    },
+    {
+      "part": "scroll-bar.vertical#ghost",
+      "status": "unused"
+    },
+    {
+      "part": "scroll-bar.small",
+      "status": "unchecked",
+      "reason": "Scriptoscope has no drawing to check it against"
+    },
+    {
+      "part": "scroll-bar.small#vertical-ghost",
+      "status": "unused"
+    },
+    {
+      "part": "scroll-bar.small#horizontal-ghost",
+      "status": "unused"
+    },
+    {
+      "part": "scroll-bar.double",
+      "status": "unchecked",
+      "reason": "Scriptoscope has no drawing to check it against"
+    },
+    {
+      "part": "slider.down",
+      "status": "exact",
+      "differingPixels": 0,
+      "checkedSizes": [
+        "120x16",
+        "201x16"
+      ]
+    },
+    {
+      "part": "slider.up",
+      "status": "exact",
+      "differingPixels": 0,
+      "checkedSizes": [
+        "120x16",
+        "201x16"
+      ]
+    },
+    {
+      "part": "slider.horizontal",
+      "status": "exact",
+      "differingPixels": 0,
+      "checkedSizes": [
+        "120x16",
+        "201x16"
+      ]
+    },
+    {
+      "part": "slider.right",
+      "status": "exact",
+      "differingPixels": 0,
+      "checkedSizes": [
+        "16x120",
+        "16x201"
+      ]
+    },
+    {
+      "part": "slider.left",
+      "status": "exact",
+      "differingPixels": 0,
+      "checkedSizes": [
+        "16x120",
+        "16x201"
+      ]
+    },
+    {
+      "part": "slider.vertical",
+      "status": "exact",
+      "differingPixels": 0,
+      "checkedSizes": [
+        "16x120",
+        "16x201"
+      ]
+    },
+    {
+      "part": "progress",
+      "status": "exact",
+      "differingPixels": 0,
+      "checkedSizes": [
+        "160x14",
+        "233x14"
+      ]
+    },
+    {
+      "part": "progress.indeterminate",
+      "status": "exact",
+      "differingPixels": 0,
+      "checkedSizes": [
+        "160x14",
+        "233x14"
+      ]
+    },
+    {
+      "part": "tabs.large",
+      "status": "approximate",
+      "reason": "no frontPressed art; the front art is used"
+    },
+    {
+      "part": "tabs.small",
+      "status": "approximate",
+      "reason": "no frontPressed art; the front art is used"
+    },
+    {
+      "part": "tabs.pane",
+      "status": "unchecked",
+      "reason": "Scriptoscope has no drawing to check it against"
+    },
+    {
+      "part": "window.header",
+      "status": "exact",
+      "differingPixels": 0,
+      "checkedSizes": [
+        "200x24",
+        "131x21",
+        "333x40"
+      ]
+    },
+    {
+      "part": "list.header",
+      "status": "exact",
+      "differingPixels": 0,
+      "checkedSizes": [
+        "131x21"
+      ]
+    },
+    {
+      "part": "list.colors",
+      "status": "exact"
+    },
+    {
+      "part": "desktop.text",
+      "status": "exact"
+    },
+    {
+      "part": "dialog.colors",
+      "status": "exact"
+    },
+    {
+      "part": "alert.colors",
+      "status": "approximate",
+      "reason": "no alert color; the dialog color is used"
+    },
+    {
+      "part": "dialog.colors#inactive",
+      "status": "unused"
+    },
+    {
+      "part": "menu-bar",
+      "status": "unchecked",
+      "reason": "Scriptoscope has no drawing to check it against"
+    },
+    {
+      "part": "menu",
+      "status": "unchecked",
+      "reason": "Scriptoscope has no drawing to check it against"
+    },
+    {
+      "part": "menu.solo",
+      "status": "approximate",
+      "reason": "no solo background, selected and divider art; the menu art is used"
+    },
+    {
+      "part": "popup-menu",
+      "status": "unchecked",
+      "reason": "Scriptoscope has no drawing to check it against"
+    },
+    {
+      "part": "theme.colors",
+      "status": "exact"
+    },
+    {
+      "part": "desktop.pattern",
+      "status": "exact"
+    },
+    {
+      "part": "other-elements#-14305",
+      "status": "unused",
+      "reason": "an element that no part reads, \"generator\""
+    },
+    {
+      "part": "other-elements#-12318",
+      "status": "unused",
+      "reason": "an element that no part reads, \"Popup Inactive\""
+    },
+    {
+      "part": "other-elements#-12229",
+      "status": "unused",
+      "reason": "an element that no part reads"
+    },
+    {
+      "part": "other-elements#-9792..-9791",
+      "status": "unused",
+      "reason": "2 elements that no part reads, among them \"generator\""
+    },
+    {
+      "part": "other-elements#0..2",
+      "status": "unused",
+      "reason": "3 elements that no part reads, among them \"generator\""
+    }
+  ],
+  "icons": {
+    "declared": [
+      {
+        "id": -20801,
+        "paths": [
+          "system.folders.internetSearchSites"
+        ],
+        "systemArt": null
+      },
+      {
+        "id": -20797,
+        "paths": [
+          "system.folders.scripts"
+        ],
+        "systemArt": null
+      },
+      {
+        "id": -20792,
+        "paths": [
+          "system.folders.colorsyncProfiles"
+        ],
+        "systemArt": null
+      },
+      {
+        "id": -20744,
+        "paths": [
+          "system.folders.internet"
+        ],
+        "systemArt": null
+      },
+      {
+        "id": -20729,
+        "paths": [
+          "system.folders.favorites"
+        ],
+        "systemArt": null
+      },
+      {
+        "id": -20723,
+        "paths": [
+          "system.folders.appearance"
+        ],
+        "systemArt": null
+      },
+      {
+        "id": -16386,
+        "paths": [],
+        "systemArt": "appleMenu"
+      },
+      {
+        "id": -4000,
+        "paths": [
+          "system.files.file",
+          "system.files.document"
+        ],
+        "systemArt": null
+      },
+      {
+        "id": -3999,
+        "paths": [
+          "system.folders.directory"
+        ],
+        "systemArt": null
+      },
+      {
+        "id": -3997,
+        "paths": [],
+        "systemArt": "openFolderIcon"
+      },
+      {
+        "id": -3996,
+        "paths": [
+          "system.files.application"
+        ],
+        "systemArt": null
+      },
+      {
+        "id": -3995,
+        "paths": [
+          "system.drives.disk"
+        ],
+        "systemArt": null
+      },
+      {
+        "id": -3994,
+        "paths": [
+          "system.folders.private"
+        ],
+        "systemArt": null
+      },
+      {
+        "id": -3993,
+        "paths": [
+          "system.trash.empty"
+        ],
+        "systemArt": "trashEmpty"
+      },
+      {
+        "id": -3992,
+        "paths": [
+          "system.desktop.desktop"
+        ],
+        "systemArt": null
+      },
+      {
+        "id": -3991,
+        "paths": [
+          "system.files.deskAccessory"
+        ],
+        "systemArt": null
+      },
+      {
+        "id": -3985,
+        "paths": [
+          "system.files.stationaryBlack"
+        ],
+        "systemArt": null
+      },
+      {
+        "id": -3984,
+        "paths": [
+          "system.trash.full"
+        ],
+        "systemArt": "trashFull"
+      },
+      {
+        "id": -3983,
+        "paths": [
+          "system.folders.system",
+          "system.folders.folderSystem"
+        ],
+        "systemArt": null
+      },
+      {
+        "id": -3982,
+        "paths": [
+          "system.folders.appleMenuItem",
+          "system.folders.folderApple"
+        ],
+        "systemArt": null
+      },
+      {
+        "id": -3981,
+        "paths": [
+          "system.folders.startupItems"
+        ],
+        "systemArt": null
+      },
+      {
+        "id": -3980,
+        "paths": [
+          "system.folders.owned"
+        ],
+        "systemArt": null
+      },
+      {
+        "id": -3979,
+        "paths": [
+          "system.folders.dropBox"
+        ],
+        "systemArt": null
+      },
+      {
+        "id": -3976,
+        "paths": [
+          "system.folders.controlPanels"
+        ],
+        "systemArt": null
+      },
+      {
+        "id": -3975,
+        "paths": [
+          "system.folders.printMonitor"
+        ],
+        "systemArt": null
+      },
+      {
+        "id": -3974,
+        "paths": [
+          "system.folders.preferences",
+          "system.folders.folderPreferences"
+        ],
+        "systemArt": null
+      },
+      {
+        "id": -3973,
+        "paths": [
+          "system.folders.extensions",
+          "system.folders.folderExtensions"
+        ],
+        "systemArt": null
+      },
+      {
+        "id": -3971,
+        "paths": [
+          "system.files.preferences"
+        ],
+        "systemArt": null
+      },
+      {
+        "id": -3969,
+        "paths": [
+          "system.files.moverObject"
+        ],
+        "systemArt": null
+      },
+      {
+        "id": -3968,
+        "paths": [
+          "system.folders.fonts",
+          "system.folders.folderFonts"
+        ],
+        "systemArt": null
+      },
+      {
+        "id": -3966,
+        "paths": [
+          "system.folders.recentDocuments"
+        ],
+        "systemArt": null
+      },
+      {
+        "id": -3965,
+        "paths": [
+          "system.folders.recentApplications"
+        ],
+        "systemArt": null
+      },
+      {
+        "id": -3963,
+        "paths": [
+          "system.folders.readMe"
+        ],
+        "systemArt": null
+      },
+      {
+        "id": -3962,
+        "paths": [
+          "system.folders.controlStrip"
+        ],
+        "systemArt": null
+      },
+      {
+        "id": -3961,
+        "paths": [
+          "system.folders.sounds"
+        ],
+        "systemArt": null
+      },
+      {
+        "id": -3960,
+        "paths": [
+          "system.folders.help"
+        ],
+        "systemArt": null
+      },
+      {
+        "id": -3959,
+        "paths": [
+          "system.folders.scriptingAdditions"
+        ],
+        "systemArt": null
+      },
+      {
+        "id": -3958,
+        "paths": [
+          "system.folders.internetPlugIns"
+        ],
+        "systemArt": null
+      },
+      {
+        "id": -3957,
+        "paths": [
+          "system.folders.languageSupport"
+        ],
+        "systemArt": null
+      },
+      {
+        "id": -3956,
+        "paths": [
+          "system.folders.sharedLibraries"
+        ],
+        "systemArt": null
+      },
+      {
+        "id": -3955,
+        "paths": [
+          "system.folders.textEncodings"
+        ],
+        "systemArt": null
+      },
+      {
+        "id": -3954,
+        "paths": [
+          "system.folders.printerDrivers"
+        ],
+        "systemArt": null
+      },
+      {
+        "id": -3953,
+        "paths": [
+          "system.folders.printerDescriptions"
+        ],
+        "systemArt": null
+      },
+      {
+        "id": -3951,
+        "paths": [
+          "system.folders.controlPanelsDisabled"
+        ],
+        "systemArt": null
+      },
+      {
+        "id": -3950,
+        "paths": [
+          "system.folders.extensionsDisabled"
+        ],
+        "systemArt": null
+      },
+      {
+        "id": -3949,
+        "paths": [
+          "system.folders.startupItemsDisabled"
+        ],
+        "systemArt": null
+      },
+      {
+        "id": -3948,
+        "paths": [
+          "system.folders.shutdownItemsDisabled"
+        ],
+        "systemArt": null
+      },
+      {
+        "id": -3947,
+        "paths": [
+          "system.folders.systemExtensionsDisabled"
+        ],
+        "systemArt": null
+      },
+      {
+        "id": -3946,
+        "paths": [
+          "system.folders.assistant"
+        ],
+        "systemArt": null
+      },
+      {
+        "id": -3945,
+        "paths": [
+          "system.folders.utilities"
+        ],
+        "systemArt": null
+      },
+      {
+        "id": -3944,
+        "paths": [
+          "system.folders.applicationSupport"
+        ],
+        "systemArt": null
+      },
+      {
+        "id": -3943,
+        "paths": [
+          "system.folders.extras"
+        ],
+        "systemArt": null
+      },
+      {
+        "id": -3942,
+        "paths": [
+          "system.folders.contextualMenuItems"
+        ],
+        "systemArt": null
+      },
+      {
+        "id": -3822,
+        "paths": [
+          "system.error"
+        ],
+        "systemArt": null
+      },
+      {
+        "id": -3821,
+        "paths": [
+          "system.warn"
+        ],
+        "systemArt": null
+      },
+      {
+        "id": -3820,
+        "paths": [
+          "system.info"
+        ],
+        "systemArt": null
+      },
+      {
+        "id": -3812,
+        "paths": [
+          "system.folders.workgroup"
+        ],
+        "systemArt": null
+      },
+      {
+        "id": -3811,
+        "paths": [
+          "system.folders.user"
+        ],
+        "systemArt": null
+      },
+      {
+        "id": -3810,
+        "paths": [
+          "system.files.sound"
+        ],
+        "systemArt": null
+      },
+      {
+        "id": -3809,
+        "paths": [
+          "system.files.internationalization"
+        ],
+        "systemArt": null
+      },
+      {
+        "id": -3808,
+        "paths": [
+          "system.files.fontTrueType"
+        ],
+        "systemArt": null
+      },
+      {
+        "id": -3807,
+        "paths": [
+          "system.files.fontBitmap"
+        ],
+        "systemArt": null
+      },
+      {
+        "id": -3774,
+        "paths": [
+          "system.folders.folderSystemProtected"
+        ],
+        "systemArt": null
+      },
+      {
+        "id": -3773,
+        "paths": [
+          "system.folders.applicationsProtected"
+        ],
+        "systemArt": null
+      }
+    ],
+    "own": [
+      {
+        "id": -20745,
+        "key": "kaleidoscope.icons.n20745"
+      },
+      {
+        "id": -16455,
+        "key": "kaleidoscope.icons.n16455"
+      },
+      {
+        "id": -3790,
+        "key": "kaleidoscope.icons.n3790"
+      },
+      {
+        "id": -3789,
+        "key": "kaleidoscope.icons.n3789"
+      }
+    ],
+    "controlArt": []
+  }
+}
