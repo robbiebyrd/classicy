@@ -377,6 +377,26 @@ describe("ClassicyAssetRegistry", () => {
 			]);
 		});
 
+		it("takes the four other badges as system art", () => {
+			vi.stubEnv("NODE_ENV", "development");
+			const badges = {
+				sharedBadge: "s.png",
+				mountedBadge: "m.png",
+				lockedBadge: "l.png",
+				scriptBadge: "c.png",
+			};
+			registerClassicySystemArt("test-pack", badges);
+			expect(warnings()).toEqual([]);
+			for (const [key, file] of Object.entries(badges))
+				expect(resolveClassicyAsset("systemArt", key, "test-pack"), key).toBe(
+					file,
+				);
+			// The core registers no picture of its own for them.
+			expect(
+				resolveClassicyAsset("systemArt", "lockedBadge", "platinum"),
+			).toBeUndefined();
+		});
+
 		it("says nothing about an unknown key in production", () => {
 			vi.stubEnv("NODE_ENV", "production");
 			registerClassicySystemArt("test-pack", {

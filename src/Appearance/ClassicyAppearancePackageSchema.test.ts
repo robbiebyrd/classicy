@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { platinumSoundPack } from "@classicy/appearance-platinum";
 import { describe, expect, it } from "vitest";
+import { CLASSICY_SCROLL_ARROWS } from "@/Appearance/ClassicyAppearancePackage";
 import {
 	getClassicyAppearancePackage,
 	unregisterClassicyAppearancePackage,
@@ -58,6 +59,29 @@ describe("ClassicyAppearancePackageSchema", () => {
 		expect(ClassicyAppearancePackageSchema.safeParse(input).success).toBe(
 			false,
 		);
+	});
+
+	it("accepts window.resizeOffset and refuses another value", () => {
+		const withOffset = (resizeOffset: unknown) => {
+			const input = platinumShaped();
+			(input.layout as Record<string, unknown>).window = {
+				growBoxCorner: "bottom-right",
+				resizeOffset,
+			};
+			return ClassicyAppearancePackageSchema.safeParse(input);
+		};
+		for (const resizeOffset of ["grab", "inset"]) {
+			const result = withOffset(resizeOffset);
+			expect(result.success, resizeOffset).toBe(true);
+			expect(result.data?.layout.window.resizeOffset).toBe(resizeOffset);
+		}
+		const refused = withOffset("pointer");
+		expect(refused.success).toBe(false);
+		expect(refused.error?.issues.map((i) => i.path)).toContainEqual([
+			"layout",
+			"window",
+			"resizeOffset",
+		]);
 	});
 
 	it("takes an optional scrollBar group whose keys are optional", () => {
@@ -1388,6 +1412,8 @@ describe("ClassicyAppearanceLayoutSchema shell keys", () => {
 		["frameEdges", ["move", "resize"], ["size", "Resize", false]],
 		["systemMenu", [false, true], ["true", 1, null]],
 		["captionTooltips", [false, true], ["yes", 0, "false"]],
+		["popup", [false, true], ["yes", 1, null]],
+		["sideTitleBar", [false, true], ["left", 0, null]],
 	])("window.%s takes %j and refuses %j", (key, good, bad) => {
 		const window = (value: unknown) => ({
 			growBoxCorner: "bottom-right",
@@ -1413,6 +1439,51 @@ describe("ClassicyAppearanceLayoutSchema shell keys", () => {
 		expect(ClassicyAppearanceLayoutSchema.parse(shell()).window).toStrictEqual({
 			growBoxCorner: "bottom-right",
 		});
+	});
+
+	it("takes scrollBar.small and refuses another value", () => {
+		for (const small of [true, false]) {
+			expect(
+				ClassicyAppearanceLayoutSchema.parse(shell({ scrollBar: { small } }))
+					.scrollBar,
+			).toStrictEqual({ small });
+		}
+		for (const small of ["small", 1]) {
+			expect(
+				issues(shell({ scrollBar: { small } })),
+				JSON.stringify(small),
+			).toEqual([
+				{ path: ["scrollBar", "small"], message: expect.any(String) },
+			]);
+		}
+	});
+
+	it("takes a list of arrow layouts and refuses a bad one", () => {
+		for (const arrows of [
+			["single"],
+			["together", "single"],
+			["single", "double"],
+			["together", "single", "double"],
+		]) {
+			expect(
+				ClassicyAppearanceLayoutSchema.parse(shell({ scrollBar: { arrows } }))
+					.scrollBar,
+			).toStrictEqual({ arrows });
+		}
+		for (const arrows of [[], ["single", "single"], ["both"], "single"]) {
+			const found = issues(shell({ scrollBar: { arrows } }));
+			expect(found, JSON.stringify(arrows)).not.toEqual([]);
+			for (const { path } of found) {
+				expect(path.slice(0, 2), JSON.stringify(arrows)).toEqual([
+					"scrollBar",
+					"arrows",
+				]);
+			}
+		}
+	});
+
+	it("exports the three arrow layouts in order", () => {
+		expect(CLASSICY_SCROLL_ARROWS).toEqual(["single", "together", "double"]);
 	});
 
 	it.each([["plain"], ["titled"]])("dialog.caption takes %j", (caption) => {

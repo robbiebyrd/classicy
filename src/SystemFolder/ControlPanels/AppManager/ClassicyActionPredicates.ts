@@ -12,6 +12,10 @@
  *   it actually needs.
  */
 
+import {
+	CLASSICY_SCROLL_ARROWS,
+	type ClassicyScrollArrows,
+} from "@/Appearance/ClassicyAppearanceDefaults";
 import type { ClassicyTheme } from "@/SystemFolder/ControlPanels/AppearanceManager/ClassicyAppearance";
 import {
 	type ClassicyThemeColorFamilyChange,
@@ -394,6 +398,14 @@ export function hasSmartScrolling(
 	m: Msg,
 ): m is Msg & { smartScrolling: boolean } {
 	return typeof m.smartScrolling === "boolean";
+}
+
+/** Action has `arrows`: one of `CLASSICY_SCROLL_ARROWS` (the scroll arrow
+ * layout) */
+export function hasScrollArrows(
+	m: Msg,
+): m is Msg & { arrows: ClassicyScrollArrows } {
+	return CLASSICY_SCROLL_ARROWS.some((arrows) => arrows === m.arrows);
 }
 
 /** Action has `doubleClickTitleToCollapse: boolean` (Mac OS 8 Appearance

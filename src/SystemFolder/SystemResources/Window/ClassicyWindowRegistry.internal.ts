@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import type { ClassicyWindowType } from "@/SystemFolder/SystemResources/Window/ClassicyWindowKind";
 
 /**
  * The live window registry (plan 0020-w98 §5, "Shared plumbing"): every
@@ -122,8 +123,8 @@ export type ClassicyWindowEntry = {
 	readonly icon: string;
 	/** A modal dialog (`modal`). */
 	readonly modal: boolean;
-	/** The `windowType` prop: a document window or a utility palette. */
-	readonly windowType: "document" | "utility";
+	/** The kind the window is drawn as (`classicyWindowKind`). */
+	readonly windowType: ClassicyWindowType;
 	/**
 	 * Whether its Close closes it (its `close` command succeeds): `closable`,
 	 * or, under `dialog.caption: "titled"`, a non-closable modal's

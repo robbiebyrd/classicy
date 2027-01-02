@@ -178,6 +178,12 @@ export const FinderDataSchema = z.looseObject({
 		.describe(
 			"Explicit per-folder view type. A path absent from this map follows the standard views.",
 		),
+	folderPopups: z
+		.record(z.string(), z.literal(true))
+		.optional()
+		.describe(
+			"The folders whose windows are pop-up windows, by path. A path absent from this map has a document window.",
+		),
 	folderColumns: z
 		.record(z.string(), FinderFolderColumnsSchema)
 		.optional()
@@ -436,6 +442,23 @@ const bringFinderWindowForward = (ds: ClassicyStore, path: string) => {
 	}
 };
 
+/**
+ * Expand `path`'s window when its folder is a pop-up folder that is being
+ * opened. A closed tab is a collapsed window, and Close All Windows leaves
+ * its record collapsed: `ClassicyWindowOpen` clears `closed` when the window
+ * mounts, not `collapsed`, so the folder would open as a tab.
+ */
+const expandFinderPopupWindow = (
+	ds: ClassicyStore,
+	data: FinderData,
+	path: string,
+) => {
+	if (data.folderPopups?.[path] !== true) return;
+	updateAppWindow(ds.System.Manager.Applications.apps["Finder.app"], path, {
+		collapsed: false,
+	});
+};
+
 /** The types Finder's open routes itself, never to an application. */
 const ROUTED_BY_FINDER: ReadonlySet<string> = new Set([
 	ClassicyFileSystemEntryFileType.Extension,
@@ -501,6 +524,7 @@ export const classicyFinderEventHandler = (
 					new Set([...(appData.openPaths ?? []), action.path]),
 				),
 			};
+			expandFinderPopupWindow(ds, appData, action.path);
 			// Opening a folder whose window is open brings that window to the
 			// front, expanded, as Mac OS 8.1's Finder does from its icon
 			// (Infinite Mac; found during the feature-review integration);
@@ -512,12 +536,19 @@ export const classicyFinderEventHandler = (
 		case "ClassicyAppFinderOpenFolders": {
 			if (!hasPaths(action)) break;
 			const existing = appData.openPaths ?? [];
+			const opened = action.paths as string[];
 			appData = {
 				...appData,
-				openPaths: Array.from(
-					new Set([...existing, ...(action.paths as string[])]),
-				),
+				openPaths: Array.from(new Set([...existing, ...opened])),
 			};
+			// Only the folders this opens: the Finder sends its whole list again
+			// as it mounts and whenever the list changes, and a tab the person
+			// closed stays closed.
+			for (const path of opened) {
+				if (!existing.includes(path)) {
+					expandFinderPopupWindow(ds, appData, path);
+				}
+			}
 			break;
 		}
 		case "ClassicyAppFinderCloseFolder": {
@@ -622,6 +653,18 @@ export const classicyFinderEventHandler = (
 			};
 			break;
 		}
+		case "ClassicyAppFinderSetFolderPopup": {
+			const popup = (action as { popup?: unknown }).popup;
+			// Returned, not broken out of: the write below would store the
+			// parsed data, whose map is a new object.
+			if (!hasPath(action) || typeof popup !== "boolean") return ds;
+			const { [action.path]: _was, ...others } = appData.folderPopups ?? {};
+			appData = {
+				...appData,
+				folderPopups: popup ? { ...others, [action.path]: true } : others,
+			};
+			break;
+		}
 		case "ClassicyAppFinderSetFolderColumns": {
 			// A folder window's list columns resized or moved (Mac OS 8.5).
 			if (!hasPath(action)) break;
@@ -689,6 +732,12 @@ export const classicyFinderEventHandler = (
 				}
 				return { key, paths };
 			});
+			// A move never replaces an entry, so what is still stored at or
+			// under a new path is of a folder deleted before: the folder that
+			// comes there keeps its own kind of window.
+			const isLeftover = (p: string): boolean =>
+				rename(p) === p &&
+				moves.some(({ to }) => p === to || p.startsWith(`${to}:`));
 			appData = {
 				...appData,
 				...(sheets ? { properties: sheets } : {}),
@@ -702,6 +751,15 @@ export const classicyFinderEventHandler = (
 									rename(p),
 									view,
 								]),
+							),
+						}
+					: {}),
+				...(appData.folderPopups
+					? {
+							folderPopups: Object.fromEntries(
+								Object.entries(appData.folderPopups)
+									.filter(([p]) => !isLeftover(p))
+									.map(([p, popup]) => [rename(p), popup]),
 							),
 						}
 					: {}),
@@ -738,6 +796,7 @@ export const classicyFinderEventHandler = (
 				openPaths: Array.from(new Set([...(appData.openPaths ?? []), folder])),
 				reveal: { path: action.path, seq: (appData.reveal?.seq ?? 0) + 1 },
 			};
+			expandFinderPopupWindow(ds, appData, folder);
 			bringFinderWindowForward(ds, folder);
 			break;
 		}
@@ -1012,6 +1071,7 @@ export const classicyFinderEventHandler = (
 						new Set([...(appData.openPaths ?? []), action.path]),
 					),
 				};
+				expandFinderPopupWindow(ds, appData, action.path);
 				bringFinderWindowForward(ds, action.path);
 				return ds;
 			}
@@ -1361,6 +1421,16 @@ registerApp({
 				viewType: FinderViewTypeSchema.describe("The view to use for it."),
 			}),
 		},
+		ClassicyAppFinderSetFolderPopup: {
+			description:
+				"Make one folder's window a pop-up window, or a document window again.",
+			params: z.object({
+				path: z.string().describe("Absolute path of the folder."),
+				popup: z
+					.boolean()
+					.describe("True for a pop-up window, false for a document window."),
+			}),
+		},
 		ClassicyAppFinderSetFolderColumns: {
 			description:
 				"Keep a folder window's list columns as the user left them, Mac OS 8.5's per-window order and widths.",
@@ -1385,7 +1455,7 @@ registerApp({
 		},
 		ClassicyAppFinderPathsMoved: {
 			description:
-				"Items were moved to another folder (a Finder drag): open windows on moved folders, and their remembered view types, follow them to the new paths. Sent after the move; it does not move anything itself.",
+				"Items were moved to another folder (a Finder drag): open windows on moved folders, their remembered view types and which of them are pop-up folders follow them to the new paths. Sent after the move; it does not move anything itself.",
 			params: z.object({
 				moves: z
 					.array(

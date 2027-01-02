@@ -5,6 +5,7 @@
 // same element) is moved here too, after what it overrides, because from the
 // package layer the moved look would beat it whatever its specificity.
 @use "../mixins";
+@use "WindowPopup";
 
 // A one-pixel square in each far corner (top right and bottom left) of a
 // positioned box, `$inset` in from its edges: the bevels' corner pixels,
@@ -105,6 +106,25 @@
         );
       }
 
+      // The zoom box of a window that zooms one way (`zoomMode`): one line
+      // across it for a vertical zoom, one down it for a horizontal one (the
+      // 1996 draft's Figure 2).
+      [data-classicy-zoom-mode="vertical"] > .classicyWindowZoomBox {
+        @include mixins.platinum-window-control-box(
+          var(--classicy-art-window-dither),
+          var(--classicy-art-window-control-box-pressed),
+          mixins.platinum-zoom-glyph-vertical(var(--window-control-box-glyph-inset))
+        );
+      }
+
+      [data-classicy-zoom-mode="horizontal"] > .classicyWindowZoomBox {
+        @include mixins.platinum-window-control-box(
+          var(--classicy-art-window-dither),
+          var(--classicy-art-window-control-box-pressed),
+          mixins.platinum-zoom-glyph-horizontal(var(--window-control-box-glyph-inset))
+        );
+      }
+
       .classicyWindowCollapseBox {
         @include mixins.platinum-window-control-box(
           var(--classicy-art-window-dither),
@@ -116,6 +136,12 @@
 
     .classicyWindowResizer {
       background-image: var(--classicy-art-window-grip);
+
+      // Its line lies on the last column of the right arrow, whose own line it
+      // is: a press there is the arrow's.
+      &::before {
+        pointer-events: none;
+      }
     }
 
     // The contents' black border inside the frame ring's groove, as 8.1
@@ -131,8 +157,9 @@
   // frame's face in a document window, as 8.1 draws them: a square a border
   // width wide over each end of the bevel's shadows. Not on a modal dialog
   // box, whose title bar and contents cover the bevel with their own, nor
-  // on a floating window, which draws its own corner.
-  .classicyWindow:not(.classicyWindowModal):not(.classicyWindowUtility) {
+  // on a floating window, which draws its own corner, nor on a pop-up window,
+  // which draws its own frame (`_WindowPopup.scss`).
+  .classicyWindow:not(.classicyWindowModal):not(.classicyWindowUtility):not(.classicyWindowPopup) {
     @include frame-corners(0, var(--color-window-frame));
 
     &::before,
@@ -362,6 +389,112 @@
     @include mixins.platinum-windoid-title;
   }
 
+  // A floating window with its title bar down its left side
+  // (`titleBarSide`), as Mac OS 8.5 draws its Application Switcher's
+  // horizontal palette (resources/screenshots/mac-os-8.5/platinum-85-
+  // switcher-horizontal.png). The class twice, five classes with the part's,
+  // so these outrank the palette's own windoid rules (four), which come
+  // later in the sheet.
+  .classicyWindow.classicyWindowUtility.classicyWindowUtilitySide.classicyWindowUtilitySide {
+    $px: var(--window-border-size);
+    // A box with its two lines, and the dots' band in it.
+    $box: var(--window-utility-title-bar-height);
+    $band: calc(#{$box} - #{$px} - #{$px});
+    // Clear space between the dots and the boxes.
+    $gap: var(--control-padding-narrow);
+
+    // The bar ten columns wide, the boxes' own width with their white line
+    // (8.5's horizontal palette: the well's #999999 bevel on the column
+    // after the boxes'; across the top the palette's bar is twelve rows, a
+    // row above and below the boxes, but down the side it has no column
+    // beside them), a box against its top (close) and its bottom (zoom,
+    // collapse), each against the left bevel, and the dots between, two rows
+    // clear of the boxes, a column in from the left.
+    > .classicyWindowTitleBar {
+      left: 0;
+      width: $box;
+      min-width: $box;
+      height: auto;
+      padding: 0;
+      row-gap: 0;
+      align-items: flex-start;
+
+      .classicyWindowControlBox {
+        margin: 0;
+      }
+
+      [data-classicy-control="zoom"] {
+        margin: 0 0 calc(#{$px} + #{$px});
+      }
+
+      // The collapse glyph's two bars run down the box, as the bar does
+      // (`-horizontal.png`: columns 1 and 3 of the box's face).
+      .classicyWindowCollapseBox {
+        @include mixins.platinum-window-control-box(
+          var(--classicy-art-window-utility-control-box),
+          var(--classicy-art-window-utility-control-box-pressed),
+          mixins.platinum-collapse-glyph(var(--window-utility-control-box-glyph-inset), $down: true)
+        );
+      }
+
+      [data-classicy-control="collapse"] {
+        margin: 0 0 $px;
+      }
+
+      .classicyWindowTitle {
+        align-self: flex-start;
+        width: $band;
+        height: auto;
+        // The dots' pitch, the windoid's dot cell.
+        min-height: var(--window-utility-dot-cell);
+        margin: calc(#{$px} + #{$gap}) 0 $gap $px;
+      }
+
+      .classicyWindowTitle .classicyWindowTitleCenter {
+        width: $band;
+        height: auto;
+        margin: 0;
+      }
+    }
+
+    // Beside the bar, not under it: the windoid's height for its contents
+    // leaves room for a bar across the top.
+    > .classicyWindowContents {
+      height: auto;
+    }
+
+    // A header is beside them too, so they keep all four of their lines.
+    > .classicyWindowHeader + .classicyWindowContents {
+      height: auto;
+      margin: $px;
+      border: $px solid var(--color-black);
+
+      @include mixins.platinum-contents-groove(var(--color-white));
+    }
+
+    > .classicyWindowHeader {
+      margin: 0;
+    }
+
+    // Collapsed, the frame around the bar, which keeps the window's height
+    // and its three boxes. The floating window's own collapsed height (every
+    // `.classicyWindowUtility.collapsed`, `platinum-windoid`) is in this
+    // layer, which beats the base sheet's `height: auto` whatever its
+    // specificity: the horizontal palette shrank to its bar's 14 by 14
+    // pixels, its zoom and collapse boxes cut off (integration review G
+    // round 7). So the base sheet's height is restated here, above the
+    // windoid's, and the contents, which the base sheet gives no width, give
+    // none by their margin and border either.
+    &.collapsed {
+      height: auto;
+
+      > .classicyWindowContents {
+        margin: 0;
+        border: 0;
+      }
+    }
+  }
+
   // The focused title bar's stripes.
   :where(.classicyWindow).active {
     @include mixins.platinum-title-bar-stripes;
@@ -533,4 +666,7 @@
   .classicyWindowContentsFramedDimmed {
     border-color: var(--color-system-05);
   }
+
+  // The pop-up window, after every rule it changes.
+  @include WindowPopup.windowPopup;
 }

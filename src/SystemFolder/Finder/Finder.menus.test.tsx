@@ -2,6 +2,7 @@ import { act, cleanup, render, waitFor } from "@testing-library/react";
 import type { ReactNode, RefObject } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { activateTestWindowsKeysPackage } from "@/__tests__/testWindowsKeysPackage";
+import { CLASSICY_DEFAULT_APPEARANCE_LAYOUT } from "@/Appearance/ClassicyAppearanceDefaults";
 import type { ClassicyAppearanceLayout } from "@/Appearance/ClassicyAppearancePackage";
 import {
 	dispatch,
@@ -656,7 +657,7 @@ describe("Finder folder-window menus under Explorer's commands", () => {
 		}
 	});
 
-	it("keeps Platinum's File and View menus, with no white-space menu", async () => {
+	it("keeps the Mac File and View menus under a package without window.popup, with no white-space menu", async () => {
 		await openDocuments();
 		expect(titlesOf(fileItems())).toEqual([
 			"Close Window",
@@ -717,6 +718,119 @@ describe("Finder folder-window menus under Explorer's commands", () => {
 		} finally {
 			restore();
 		}
+	});
+
+	// The two kinds of a folder's window, under a package that draws pop-up
+	// windows (`layout.window.popup`).
+	describe("View as Window and View as Pop-up Window", () => {
+		const popupWindow = {
+			...CLASSICY_DEFAULT_APPEARANCE_LAYOUT.window,
+			popup: true,
+		};
+		const macCommands = {
+			finder: undefined,
+			menu: undefined,
+			keyboard: undefined,
+		};
+		const viewItems = () => menuNamed("View")?.menuChildren;
+		const viewItem = (title: string) =>
+			viewItems()?.find((item) => item.title === title);
+		afterEach(() => {
+			dispatch({
+				type: "ClassicyAppFinderSetFolderPopup",
+				path: DOCUMENTS_PATH,
+				popup: false,
+			});
+		});
+
+		it("offers the window and the pop-up window under a package that draws one", async () => {
+			const restore = activateTestWindowsKeysPackage({
+				window: popupWindow,
+				...macCommands,
+			});
+			try {
+				await openDocuments();
+				expect(titlesOf(viewItems())).toEqual([
+					"View as Icons",
+					"View as List",
+					"—",
+					"View as Window",
+					"View as Pop-up Window",
+					"—",
+					"Reset Column Positions",
+				]);
+				const asWindow = {
+					id: `Finder.app_${DOCUMENTS_PATH}_view_as_window`,
+					title: "View as Window",
+					mark: "bullet",
+					onClickFunc: expect.any(Function),
+				};
+				const asPopup = {
+					id: `Finder.app_${DOCUMENTS_PATH}_view_as_popup`,
+					title: "View as Pop-up Window",
+					mark: "bullet",
+					onClickFunc: expect.any(Function),
+				};
+				// Whole items: neither has a keyboard equivalent.
+				expect(viewItem("View as Window")).toEqual({
+					...asWindow,
+					checked: true,
+				});
+				expect(viewItem("View as Pop-up Window")).toEqual({
+					...asPopup,
+					checked: false,
+				});
+
+				act(() => viewItem("View as Pop-up Window")?.onClickFunc?.());
+				expect(finderData().folderPopups).toEqual({ [DOCUMENTS_PATH]: true });
+				expect(viewItem("View as Window")).toEqual({
+					...asWindow,
+					checked: false,
+				});
+				expect(viewItem("View as Pop-up Window")).toEqual({
+					...asPopup,
+					checked: true,
+				});
+
+				act(() => viewItem("View as Window")?.onClickFunc?.());
+				expect(finderData().folderPopups).toEqual({});
+				expect(viewItem("View as Window")?.checked).toBe(true);
+				expect(viewItem("View as Pop-up Window")?.checked).toBe(false);
+			} finally {
+				restore();
+			}
+		});
+
+		it("offers neither under a package without the key", async () => {
+			const restore = activateTestWindowsKeysPackage(macCommands);
+			try {
+				await openDocuments();
+				expect(titlesOf(viewItems())).toEqual([
+					"View as Icons",
+					"View as List",
+					"—",
+					"Reset Column Positions",
+				]);
+			} finally {
+				restore();
+			}
+		});
+
+		it("offers neither under the Windows commands", async () => {
+			const restore = activateTestWindowsKeysPackage({ window: popupWindow });
+			try {
+				await openDocuments();
+				expect(titlesOf(viewItems())).toEqual([
+					"Large Icons",
+					"Details",
+					"—",
+					"Arrange Icons",
+					"Line Up Icons",
+				]);
+			} finally {
+				restore();
+			}
+		});
 	});
 
 	// The remaining chapters' audit's 5.28 (WIG Ch.5 "Command Method",

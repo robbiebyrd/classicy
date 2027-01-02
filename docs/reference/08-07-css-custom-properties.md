@@ -214,7 +214,7 @@ collision is logged once as a `ClassicyAppearance` warning. The core inputs:
 | `measurements.layout.groupGap` | `--layout-group-gap` | 16 |
 | `measurements.layout.dialogEdge` | `--layout-dialog-edge` | 12 |
 
-**Package knob families.** Platinum adds 39 families of its own (251 keys)
+**Package knob families.** Platinum adds 39 families of its own (254 keys)
 to the core five, in `packages/appearance/platinum/src/platinum.json`
 `defaults.measurements` only (the 21 presets carry the core five and are
 filled from `defaults` when Platinum registers them, H-R8). Each key is
@@ -228,7 +228,7 @@ literals.
   (`{ label, min, max, default }`, `default` equal to the
   `defaults.measurements` value, every value a whole number) for six
   families only: `controlStrip`, `menuFrame`, `pager`, `balloonHelp`,
-  `popUpSlider` and `scrollbar`, 42 knobs. Those six are the Options tab's
+  `popUpSlider` and `scrollbar`, 45 knobs. Those six are the Options tab's
   groups under Platinum. The other 33 families are emitted and editable in
   theme files, but have no knob and no spinner.
 - **Structural knobs (H-R13).** A knob variable that a base stylesheet
@@ -244,7 +244,7 @@ literals.
   values) holds the core five and every structural knob, and
   `classicyThemeMeasurementDefaults` completes every theme from it before
   the package's own values, so a package changes such geometry by
-  overriding the knob's value, never the base CSS. 203 of the 251 are
+  overriding the knob's value, never the base CSS. 203 of the 254 are
   structural ("Structural: yes"; `ClassicyCoreTheme.test.ts` parses this
   table, so the floor and the column cannot drift), and 61 of those
   no core stylesheet or script reads. Platinum's sheets read 59 of the 61
@@ -279,7 +279,7 @@ literals.
   package", below), which supplies those knobs whatever the floor holds;
   they stay on the floor so no theme's emitted variables change. A package
   with stylesheets of its own may ignore them; its themes emit them anyway.
-  The other forty-eight are Platinum's alone (on no floor). Twenty-three
+  The other fifty-one are Platinum's alone (on no floor). Twenty-three
   are optional: the Navigation Services dialog's four
   `fileDialog` sizes, read with a fallback, the thirteen `fileBrowserList`
   knobs (below), the desktop grid's three `desktopIconGrid` knobs (Mac OS
@@ -290,15 +290,17 @@ literals.
   that does not set it, and draws no rectangles, has no zoom. Three are
   read by a core derivation ("Optional knobs", below): `menuBar.bandBorders`
   and `uiText.smallFontNumerator` and `smallFontDenominator`. The last
-  twenty-two only Platinum's own partials read, and a theme of another
+  twenty-five only Platinum's own partials read, and a theme of another
   package drawn under Platinum takes them from Platinum's completion ("A
   theme drawn under another package", below): `controlPanel`'s three
   (`dateTimeWidth`, `dateTimeClockIndent`, `controlStripWidth`;
   `_DateAndTime.scss`, `_FindFile.scss`), `findFile`'s two (`width`,
   `locationWidth`) and `easyOpen`'s fourteen (Mac OS 8.1's Easy Open
   control panel, `_EasyOpen.scss`; Easy Open's two `dialog` widths are on
-  the floor) and `iconLabel`'s three (a desktop icon's name box,
-  `_DesktopIcon.scss`).
+  the floor), `iconLabel`'s three (a desktop icon's name box,
+  `_DesktopIcon.scss`) and `scrollbar`'s three small bar knobs
+  (`smallSize`, `smallThumbGripWidth`, `smallThumbGripHeight`;
+  `_ScrollArea.scss`).
 - **Optional knobs.** A third kind of knob is read by a core derivation but
   has no floor value: `menuBar.bandBorders` and `menuBar.bandHeight`.
   `--menu-bar-height` is `menuBar.bandHeight` when a theme sets it to a
@@ -479,6 +481,9 @@ variable's readers found by searching `src` (tests and stories excluded):
 | `popUpSlider.thumbLeft` | `--pop-up-slider-thumb-left` | 1 | "Thumb left", 1–1 | yes | ClassicyPopUpSlider.scss |
 | `scrollbar.thumbGripWidth` | `--scrollbar-thumb-grip-width` | 7 | "Thumb grip width (across the bar)", 3–32 | yes | _scrollbars.scss |
 | `scrollbar.thumbGripHeight` | `--scrollbar-thumb-grip-height` | 8 | "Thumb grip height (along the bar)", 3–32 | yes | _scrollbars.scss |
+| `scrollbar.smallSize` | `--scrollbar-small-size` | 11 | "Small bar size (across the bar)", 7–32 | no | _ScrollArea.scss (Platinum's: the thickness of a small window's or scroll area's bars) |
+| `scrollbar.smallThumbGripWidth` | `--scrollbar-small-thumb-grip-width` | 5 | "Small thumb grip width (across the bar)", 3–32 | no | _ScrollArea.scss |
+| `scrollbar.smallThumbGripHeight` | `--scrollbar-small-thumb-grip-height` | 6 | "Small thumb grip height (along the bar)", 3–32 | no | _ScrollArea.scss |
 | `hyperCard.fontSize` | `--hyper-card-font-size` | 11 | — | yes | HyperCard.scss |
 | `hyperCard.handleSize` | `--hyper-card-handle-size` | 6 | — | yes | HyperCard.scss |
 | `hyperCard.paletteMaxWidth` | `--hyper-card-palette-max-width` | 220 | — | yes | HyperCard.scss |
@@ -1204,8 +1209,11 @@ JS geometry reads the variables the window inherits from its desktop root
 `--window-zoom-margin` and `--window-resize-inset` are read at each zoom and
 resize gesture, so an override takes effect live; `--menu-bar-height` is read
 when a window mounts and again on a theme or menu-bar placement change, so an
-override made later reaches mounted windows at the next such change. Desktop
-Clean Up does not follow any of them: it reads the theme.
+override made later reaches mounted windows at the next such change. Under a
+package whose layout has `window.resizeOffset: "grab"`,
+`--window-resize-inset` has no effect: a resize takes its offset from the
+press (§8, "Layout declarations"). Desktop Clean Up does not follow any of
+them: it reads the theme.
 
 **Color helpers.** Stylesheets never hold a literal color. They use a
 `--color-*` token, or a variant of one from
@@ -1332,7 +1340,9 @@ the variable instead of hard-coding the number:
   on a page. It reads `--menu-bar-height` (once per active theme and
   menu-bar placement; also its viewport floor, `windowViewportFloor`),
   `--window-zoom-margin` (zoom) and `--window-resize-inset` (once per resize
-  gesture; the `fudge` it passes to `computeClassicyWindowResize`). Balloon help reads `--window-control-size`.
+  gesture; the `fudge` it passes to `computeClassicyWindowResize`, except
+  under a package with `window.resizeOffset: "grab"`, which does not use the
+  variable). Balloon help reads `--window-control-size`.
 - **The desktop-icon grid** has two forms, both returning
   `ClassicyDesktopIconMetrics { size, padding, cell }`:
   - `classicyDesktopIconMetrics(theme)` is pure, from the theme. Desktop
@@ -1438,7 +1448,7 @@ group, so the reasons describe a file's kept sites but are not matched to
 them site by site. The list is edited by hand, since
 every group needs its reason; `node bin/check-pixel-literals.ts
 --list-multipliers` prints every site. Every other multiplier is named, so
-the list ends at these 55 sites over 20 files, the sites kept on purpose
+the list ends at these 56 sites over 21 files, the sites kept on purpose
 (Part G), the H-R7 and H-R21 geometry, two on/off switches and the button
 spacing scale:
 
@@ -1450,6 +1460,8 @@ spacing scale:
 - `ClassicyWindow.scss`, `window-scrollbar-size / 4`: the utility window's
   local arrow size, from its local scroll-bar size.
 - `_scrollbars.scss`, the three arrow forms: Platinum glyph geometry.
+- Platinum's `_ScrollArea.scss`, `scrollbar-small-size / 4`: a small bar's
+  arrow stripe unit, a quarter of the bar, as the normal bar's is.
 - `_ControlStrip.scss`, the eight multiples of `control-strip-bevel-width`
   (`× 2`, `× 3`, `× 4`, alone or as `100% - …`): positions on the Control
   Strip art's bevel-pixel grid inside `classicy-px-rect` (H-R7), not theme

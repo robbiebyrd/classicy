@@ -142,7 +142,64 @@ function SplitArrowsScene() {
 }
 
 /**
- * The same areas with Smart Scrolling off (the Appearance Manager's Themes
- * tab): each bar's arrows split to its ends, as the browser drew them.
+ * The same areas with Smart Scrolling off ("One at each end" in the
+ * Appearance Manager's Themes tab): each bar's arrows split to its ends, as
+ * the browser drew them.
  */
 export const SplitArrows: Story = { render: () => <SplitArrowsScene /> };
+
+/**
+ * Small bars (`smallBars`) beside normal ones, both areas overflowing both
+ * ways. A utility window's bars are small by default, with every area inside
+ * it, and any window sets its own with `scrollBarSize`. A package without
+ * `scrollBar.small` in its layout draws the bars it always drew, so there the
+ * two areas look the same.
+ */
+export const SmallBars: Story = {
+	render: () => (
+		<StoryApp id="storybook.app" name="Storybook">
+			<ClassicyWindow
+				id="small-scroll-bars"
+				appId="storybook.app"
+				title="Small Scroll Bars"
+				initialSize={[470, 180]}
+				initialPosition={[40, 40]}
+				scrollable={false}
+			>
+				<div
+					style={{
+						display: "grid",
+						gridTemplateColumns: "auto auto",
+						gap: 16,
+						padding: 12,
+					}}
+				>
+					<Area caption="Small bars" smallBars middle>
+						<Sheet width={420} height={320} />
+					</Area>
+					<Area caption="Normal bars" middle>
+						<Sheet width={420} height={320} />
+					</Area>
+				</div>
+			</ClassicyWindow>
+		</StoryApp>
+	),
+};
+
+/** Chooses a pair of scroll arrows at each end for the story. */
+function DoubleArrowsScene() {
+	const dispatch = useAppManagerDispatch();
+	useEffect(() => {
+		dispatch({ type: "ClassicyDesktopSetScrollArrows", arrows: "double" });
+	}, [dispatch]);
+	return <States />;
+}
+
+/**
+ * The same areas with a pair of arrows chosen for each end of a bar. Only a
+ * package whose `scrollBar.arrows` lists `double` draws the pair, and none of
+ * the three shipped packages does; each draws the first layout it has
+ * instead, and the choice stays stored. So Platinum shows both arrows at one
+ * end, and System 7 and Windows 98 show one arrow at each end.
+ */
+export const DoubleArrows: Story = { render: () => <DoubleArrowsScene /> };

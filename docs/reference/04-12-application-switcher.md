@@ -76,13 +76,17 @@ switches to the application through the menu's path (`focusApp`: a hidden
 one is shown); an Option-click also hides the application that was in
 front. The zoom box sets its options, as in 8.5: a click shows or hides the
 names, an Option-click switches small (16) and large (32) icons, an
-Option-Shift-click switches vertical and horizontal (the drag bar then runs
-down the left side: close box at the top, zoom and collapse boxes at the
-bottom; collapsed across, the palette keeps its height and shows that bar
-alone, which Platinum's sheet restates over its floating window's
-collapsed height; under Windows 98, whose palette is a tool window, the
-caption runs across the top in either orientation, as a tool window's
-does, WIG Ch.8 p.163); a column of small icons without names draws no title and no
+Option-Shift-click switches vertical and horizontal. The horizontal palette
+is a side-titled utility window (`titleBarSide="left"`;
+[§4.1, "Platinum's window chrome"](04-01-windows.md#platinums-window-chrome-mac-os-85-else-81),
+"Floating windows"): under a package whose layout has
+`window.sideTitleBar`, as Platinum's has, its drag bar runs down the left
+side, the close box at the top, the zoom and collapse boxes at the bottom.
+Under a package without the key the bar runs across the top in either
+orientation, and only a package that titles every utility window
+(`window.utilityTitle`) draws a title in the horizontal palette's: Windows
+98, whose palette is a tool window with its caption across the top (WIG
+Ch.8 p.163). A column of small icons without names draws no title and no
 collapse box. It is an extension's menuless window, so it floats in the
 desktop's floating layer (§11) above every application's windows, stacking
 by recency with Apple Guide's, and never takes the menu bar, the focus, the
@@ -131,13 +135,15 @@ dragged partly past an edge keeps its
 shape and clips like any window. Across (horizontal), the window's contents
 lay the list out as a stretched flex item, so the list's whole box, a
 package's margin and border around the buttons included, fits the height
-the drag bar gives the window (Platinum's well closes at the bottom, as
-8.5's does). Collapsed across, it keeps its height and shows its drag bar
-alone, down its side, so its close, zoom and collapse boxes stay in reach
-(the base sheet: the hidden contents keep their height and give the window
-no width; a utility window's collapsed height, a bar across the top, cut
-off the zoom and collapse boxes there); down a column it collapses to its
-bar, as 8.5's does (`platinum-85-switcher-collapsed.png`).
+a drag bar down the side gives the window (Platinum's well closes at the
+bottom, as 8.5's does). Collapsed across with its bar down the side, it
+keeps its height and shows that bar alone, as every side-titled utility
+window does, so its close, zoom and collapse boxes stay in reach; with its
+bar on top, and down a column, it collapses to its bar, as 8.5's column
+does (`platinum-85-switcher-collapsed.png`). That is where a utility window
+collapses at all (`window.collapse: "shade"`, §8, "Layout declarations"):
+under `"minimize"`, Windows 98's, the palette has no collapse box and does
+not collapse, in either orientation.
 `node bin/check-app-switcher-palette.ts --port <n> [--browser
 chromium|firefox]` checks it in a browser, in a served static Storybook's
 `ManyApplications` story (jsdom lays nothing out: the unit tests run on a

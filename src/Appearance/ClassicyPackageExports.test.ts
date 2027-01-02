@@ -221,9 +221,9 @@ describe("package.json: the Appearance Packages surface", () => {
 	// 0018-dbd §2.2): the core's, then Platinum's and System 7's, whose
 	// `build` runs its own verify-dist. Then the packed packages type-check in
 	// a host under bundler, node16 and nodenext (0151-0cc).
-	it("builds and verifies the core, then Platinum, System 7 and Windows 98, then a host's types", () => {
+	it("builds and verifies the core, then Platinum, System 7, Windows 98 and the converter, then a host's types", () => {
 		expect(pkg.scripts["build:source"]).toBe(
-			"pnpm generate-barrels && tsc -b && vite build && pnpm verify:dist && pnpm --filter @classicy/appearance-platinum build && pnpm --filter @classicy/appearance-system7 build && pnpm --filter @classicy/appearance-windows98 build && pnpm verify:host-types",
+			"pnpm generate-barrels && tsc -b && vite build && pnpm verify:dist && pnpm --filter @classicy/appearance-platinum build && pnpm --filter @classicy/appearance-system7 build && pnpm --filter @classicy/appearance-windows98 build && pnpm --filter @classicy/kaleidoscope-converter build && pnpm verify:host-types",
 		);
 		expect(pkg.scripts["verify:host-types"]).toBe(
 			"node bin/check-host-types.ts",

@@ -3,6 +3,7 @@ import {
 	useAppManager,
 	useAppManagerDispatch,
 } from "@/SystemFolder/ControlPanels/AppManager/ClassicyAppManagerUtils";
+import type { FinderData } from "@/SystemFolder/Finder/FinderContext";
 import { ClassicyAlert } from "@/SystemFolder/SystemResources/Alert/ClassicyAlert";
 import {
 	ClassicyDefaultFileSystemContext,
@@ -15,6 +16,14 @@ import {
 } from "./ClassicyDriveSetupUtils";
 
 const APP_ID = "DriveSetup.app";
+
+/** The paths of the Finder's pop-up folders (`folderPopups`). */
+const finderPopupFolders = (): string[] => {
+	const data = useAppManager.getState().System.Manager.Applications.apps[
+		"Finder.app"
+	]?.data as Partial<FinderData> | undefined;
+	return Object.keys(data?.folderPopups ?? {});
+};
 
 type Feedback = { label: string; message: string; type: "note" | "stop" };
 
@@ -113,6 +122,7 @@ export const DriveSetupController: FC = () => {
 		// Extensions, Control Strip Modules), which the file-system hook
 		// rebuilds after either load.
 		const previousTree = fs.snapshot();
+		const previousPopups = finderPopupFolders();
 		const nextTree = resetDriveInTree(
 			JSON.parse(previousTree),
 			drive,
@@ -135,8 +145,14 @@ export const DriveSetupController: FC = () => {
 			window.location.reload();
 			return;
 		}
+		// The Finder drops the pop-up kind of a folder that leaves the tree, so
+		// those of the erased folders are put back with them.
+		const erasedPopups = previousPopups.filter((path) => !fs.resolve(path));
 		fs.load(previousTree);
 		fs.flushNow();
+		for (const path of erasedPopups) {
+			dispatch({ type: "ClassicyAppFinderSetFolderPopup", path, popup: true });
+		}
 		setFeedback({
 			label: "Could not initialize",
 			message: `“${drive}” was not initialized: the server could not be reached. Your files have not been changed.`,

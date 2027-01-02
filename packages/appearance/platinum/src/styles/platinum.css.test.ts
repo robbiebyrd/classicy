@@ -1767,11 +1767,27 @@ describe("platinum.scss (compiled)", () => {
 			rule(`${P} .classicyWindow.classicyWindowUtility.collapsed`).props.height,
 		).toBe("var(--window-utility-title-bar-height)");
 		expect(
-			winningHeight([...root, "classicyApplicationSwitcherHorizontal"])?.value,
+			winningHeight([
+				...root,
+				"classicyApplicationSwitcherHorizontal",
+				"classicyWindowUtilitySide",
+			])?.value,
 		).toBe("auto");
 		expect(winningHeight(root)?.value).toBe(
 			"calc(var(--window-utility-title-bar-height) + var(--window-border-size) + var(--window-border-size))",
 		);
+	});
+
+	// The palette's windoid rules come later in the sheet, so the side bar's
+	// must outrank them.
+	it("keeps the side bar's rules above the palette's own windoid rules", () => {
+		const own = `${P} .classicyWindow.classicyWindowUtility.classicyApplicationSwitcherPalette > .classicyWindowTitleBar`;
+		const side = `${P} .classicyWindow.classicyWindowUtility.classicyWindowUtilitySide.classicyWindowUtilitySide > .classicyWindowTitleBar`;
+		expect(rule(own).props["min-height"]).toBeDefined();
+		expect(rule(side).props.width).toBe(
+			"var(--window-utility-title-bar-height)",
+		);
+		expect(compareSpecificity(side, own)).toBeGreaterThan(0);
 	});
 
 	// The inactive window's scroll-bar rules targeted the window root, which
@@ -3325,6 +3341,8 @@ describe("the moved Platinum mixin files", () => {
 			"mixin platinum-window-control-box-border",
 			"mixin platinum-window-control-box-depressable",
 			"function platinum-zoom-glyph",
+			"function platinum-zoom-glyph-vertical",
+			"function platinum-zoom-glyph-horizontal",
 			"function platinum-collapse-glyph",
 			"mixin platinum-window-undepressable",
 			// Mac OS 8.5's held push button and the default button's ring,

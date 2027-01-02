@@ -30,6 +30,15 @@ pnpm --filter @classicy/appearance-platinum build             # vite build + ver
 - No literal `px` or color: pixel-matched surfaces read a knob from
   `src/platinum.json`'s `defaults.measurements`, emitted as
   `--<family>-<key>`.
+- Small scroll bars are the normal bar's rules at other sizes: one rule in
+  `components/_ScrollArea.scss` points the bar's four variables at the
+  `scrollbar.small*` knobs. Never write a second set of bar rules.
+- A utility window's title bar down its left side (`window.sideTitleBar` in
+  `src/platinum.json`) is drawn in `components/_Window.scss` on the window's
+  class, `classicyWindowUtilitySide`, for every side-titled window. The
+  Application Switcher's horizontal palette is one of them:
+  `_ApplicationSwitcher.scss` holds only the palette's own rules, none for
+  the side bar.
 - Every registration is made under `const PLATINUM = "platinum"`; assets go
   through `src/assets/platinumAssets.ts`. Art is SVG or WebP, cursors PNG
   (`art/alias.png` the one PNG art), emitted byte for byte to
@@ -42,6 +51,19 @@ pnpm --filter @classicy/appearance-platinum build             # vite build + ver
   `src/styles/_screenSavers.scss`.
 - Platinum draws Mac OS 8.5 where 8.5 has the part, else 8.1, measured
   against `resources/` (never published).
+- The window's controls: the zoom box draws the window's `zoomMode` from the
+  core's `data-classicy-zoom-mode`, one line across for `vertical` and one
+  down for `horizontal` (`platinum-zoom-glyph-vertical`, `-horizontal`), in a
+  document window and in a utility window.
+- The pop-up window (`layout.window.popup`) is
+  `components/_WindowPopup.scss`, included last in `_Window.scss`'s own
+  mixin: its root draws nothing, the bar draws the tab and the frame's top,
+  the contents and the header strip draw the sides as shadows, and an open
+  window's `::before`, a clear layer, takes presses on the frame, which the
+  core lets through. Lines are measured from the captures
+  `platinum-85-popup-*.png` and pinned in `popupWindow.css.test.ts`; a rule
+  of the document window's chrome leaves the class out. The vertical bar of a
+  window without a header, which no capture shows, starts under the handle.
 
 ## Where to read more
 

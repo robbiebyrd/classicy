@@ -1,6 +1,7 @@
 // `pnpm sync:versions`: sets every Appearance Package
-// (packages/appearance/<id>/package.json) and create-classicy
-// (packages/create-classicy/package.json) to the root's version, the
+// (packages/appearance/<id>/package.json), create-classicy
+// (packages/create-classicy/package.json) and the Kaleidoscope converter
+// (packages/kaleidoscope-converter/package.json) to the root's version, the
 // lockstep push.yml keeps on main with each bump. A branch that merges main
 // between releases takes main's new root version but keeps its packages'
 // old ones (main may have none of them to bump), so the manifest tests fail
@@ -47,7 +48,10 @@ const writeVersion = (file: string, to: string) => {
 };
 
 /** The other workspace packages released at the root's version. */
-export const CLASSICY_LOCKSTEP_PACKAGE_DIRS = ["packages/create-classicy"];
+export const CLASSICY_LOCKSTEP_PACKAGE_DIRS = [
+	"packages/create-classicy",
+	"packages/kaleidoscope-converter",
+];
 
 /**
  * Brings every `packages/appearance/<id>/package.json` under `root`, and each
@@ -105,6 +109,6 @@ if (
 	}
 	if (changes.length === 0)
 		console.log(
-			`Every Appearance Package and create-classicy is at the core's version (${versionOf(join(root, "package.json"))}).`,
+			`Every Appearance Package, create-classicy and the Kaleidoscope converter is at the core's version (${versionOf(join(root, "package.json"))}).`,
 		);
 }

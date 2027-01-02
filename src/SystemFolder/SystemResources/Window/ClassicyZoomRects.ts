@@ -47,11 +47,13 @@
 
 import "./ClassicyZoomRects.scss";
 import { readClassicyThemeVar } from "@/SystemFolder/ControlPanels/AppearanceManager/ClassicyThemeMetricReader";
+import { classicyActiveUiScale } from "@/SystemFolder/SystemResources/Desktop/ClassicyUiScale";
 import {
 	CLASSICY_DROP_FOLDER_ATTRIBUTE,
 	CLASSICY_FILE_PATH_ATTRIBUTE,
 } from "@/SystemFolder/SystemResources/File/ClassicyFileDrag";
 import { classicyBoxShadowInkBox } from "@/SystemFolder/SystemResources/Menu/ClassicyMenuPlacement.internal";
+import { hasClassicySideTitleBar } from "@/SystemFolder/SystemResources/Window/ClassicyWindowSideTitleBar.internal";
 import { beginClassicyLaunchZoom } from "@/SystemFolder/SystemResources/Window/ClassicyZoomSources.internal";
 
 export {
@@ -248,7 +250,8 @@ export const classicyWindowZoomRect = (el: Element): ClassicyZoomRect => {
  * region, `[45,89,421,249)` for a window whose frame was `[40,68,427,255)`;
  * 8.5's end at the whole box, `classicyWindowZoomRect`). The grow image's
  * content region (`ClassicyWindowOutline.ts`). A window with none of those
- * parts drawn gives the inside of its border below its title bar.
+ * parts drawn gives the inside of its border below its title bar, or right
+ * of a bar down its left side (`hasClassicySideTitleBar`).
  */
 export const classicyWindowContentRect = (el: Element): ClassicyZoomRect => {
 	let left = Number.POSITIVE_INFINITY;
@@ -266,23 +269,39 @@ export const classicyWindowContentRect = (el: Element): ClassicyZoomRect => {
 	if (right > left && bottom > top) {
 		return { left, top, width: right - left, height: bottom - top };
 	}
+	// The rects are the viewport's; an element's own measures are the
+	// desktop's, drawn at the interface's scale (#365).
+	const scale = classicyActiveUiScale();
 	const box = el.getBoundingClientRect();
-	const inLeft = box.left + el.clientLeft;
-	const inTop = box.top + el.clientTop;
+	const inLeft = box.left + el.clientLeft * scale;
+	const inTop = box.top + el.clientTop * scale;
+	const inWidth = el.clientWidth * scale;
+	const inHeight = el.clientHeight * scale;
 	const titleBar = el
 		.querySelector(":scope > .classicyWindowTitleBar")
 		?.getBoundingClientRect();
+	if (hasClassicySideTitleBar(el)) {
+		const inRight = inLeft + inWidth;
+		const contentLeft =
+			titleBar && titleBar.right > inLeft && titleBar.right < inRight
+				? titleBar.right
+				: inLeft;
+		return {
+			left: contentLeft,
+			top: inTop,
+			width: Math.max(0, inRight - contentLeft),
+			height: inHeight,
+		};
+	}
 	const contentTop =
-		titleBar &&
-		titleBar.bottom > inTop &&
-		titleBar.bottom < inTop + el.clientHeight
+		titleBar && titleBar.bottom > inTop && titleBar.bottom < inTop + inHeight
 			? titleBar.bottom
 			: inTop;
 	return {
 		left: inLeft,
 		top: contentTop,
-		width: el.clientWidth,
-		height: Math.max(0, inTop + el.clientHeight - contentTop),
+		width: inWidth,
+		height: Math.max(0, inTop + inHeight - contentTop),
 	};
 };
 

@@ -420,7 +420,8 @@ const useClassicyPaletteLines = (
  * The zoom box sets the palette's options, as in 8.5: a click shows or hides
  * the names, an Option-click switches small and large icons, an
  * Option-Shift-click switches vertical and horizontal (the drag bar then
- * runs down the left side). An extension's menuless window, it floats in
+ * runs down the left side, under a package that draws one there:
+ * `titleBarSide`). An extension's menuless window, it floats in
  * the desktop's floating layer above every application's windows and never
  * takes the menu bar from the front application. Its record keeps its
  * position, and `paletteOpen` its open state, across reloads.
@@ -486,6 +487,7 @@ export const ClassicyApplicationSwitcherPalette: FunctionalComponent<{
 			title={APPLICATION_SWITCHER_PALETTE_TITLE}
 			hideIcon
 			windowType="utility"
+			titleBarSide={horizontal ? "left" : "top"}
 			utilityTitle={!horizontal && showNames}
 			resizable={false}
 			scrollable={false}

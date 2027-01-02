@@ -1,4 +1,7 @@
-import { CLASSICY_DEFAULT_APPEARANCE_PACKAGE_ID } from "@/Appearance/ClassicyAppearanceDefaults";
+import {
+	CLASSICY_DEFAULT_APPEARANCE_PACKAGE_ID,
+	type ClassicyScrollArrows,
+} from "@/Appearance/ClassicyAppearanceDefaults";
 import {
 	useActiveClassicyAppearancePackage,
 	useClassicyAppearancePackages,
@@ -7,6 +10,7 @@ import { getClassicyAppearancePackage } from "@/Appearance/ClassicyAppearancePac
 import { useClassicyAppIdentity } from "@/Appearance/ClassicyAppIdentity";
 import { useClassicyAsset } from "@/Appearance/ClassicyAssetRegistry";
 import { resolveClassicyWallpaper } from "@/Appearance/ClassicyWallpaperIndex";
+import { useClassicyAppearanceLayout } from "@/Appearance/useClassicyAppearanceLayout";
 import "./ClassicyAppearanceManager.scss";
 import "@/SystemFolder/ControlPanels/AppearanceManager/ClassicyAppearanceControlStripModule";
 import {
@@ -74,6 +78,7 @@ import {
 import { ClassicyButton } from "@/SystemFolder/SystemResources/Button/ClassicyButton";
 import { useClassicyBundledAccessKeys } from "@/SystemFolder/SystemResources/Keyboard/ClassicyAccessKeys.internal";
 import { useClassicyMenuItemShortcuts } from "@/SystemFolder/SystemResources/Menu/useClassicyMenuItemShortcut";
+import { resolveClassicyScrollArrows } from "@/SystemFolder/SystemResources/ScrollArea/ClassicyScrollArrows";
 import { ClassicyTabs } from "@/SystemFolder/SystemResources/Tabs/ClassicyTabs";
 import { useClassicySessionTab } from "@/SystemFolder/SystemResources/Tabs/useClassicySessionTab";
 import { ClassicyWindow } from "@/SystemFolder/SystemResources/Window/ClassicyWindow";
@@ -94,6 +99,8 @@ const APP_ID = APPEARANCE_MANAGER_APP_ID;
 const APP_NAME = "Appearance Manager";
 const WINDOW_ID = "AppearanceManager_1";
 const THEME_FILE_ALERT_ID = "AppearanceManager_theme_file_alert";
+/** A package that names no arrow layout draws one arrow at each end. */
+const ONE_SCROLL_ARROW_LAYOUT: readonly ClassicyScrollArrows[] = ["single"];
 
 export const ClassicyAppearanceManager: FunctionalComponent = () => {
 	const appIcon =
@@ -143,6 +150,7 @@ export const ClassicyAppearanceManager: FunctionalComponent = () => {
 
 	const packages = useClassicyAppearancePackages();
 	const activePackage = useActiveClassicyAppearancePackage();
+	const layout = useClassicyAppearanceLayout();
 
 	// The active package's built-ins (defaults and presets) and host-loaded
 	// themes, then the user's custom themes of that package (e.g. "Custom") —
@@ -286,12 +294,12 @@ export const ClassicyAppearanceManager: FunctionalComponent = () => {
 		[desktopEventDispatch],
 	);
 
-	const toggleSmartScrolling = useCallback(
-		(checked: boolean) => {
+	const setScrollArrows = useCallback(
+		(arrows: ClassicyScrollArrows) => {
 			startTransition(() => {
 				desktopEventDispatch({
-					type: "ClassicyDesktopSetSmartScrolling",
-					smartScrolling: checked,
+					type: "ClassicyDesktopSetScrollArrows",
+					arrows,
 				});
 			});
 		},
@@ -578,9 +586,10 @@ export const ClassicyAppearanceManager: FunctionalComponent = () => {
 		themesList,
 		switchTheme,
 		activeThemeId: appearanceState.activeTheme.id,
-		// Default to on when unset (persisted stores predating this setting).
-		smartScrolling: appearanceState.smartScrolling !== false,
-		toggleSmartScrolling,
+		// The layout drawn, which a stored choice the package lacks is not.
+		scrollArrows: resolveClassicyScrollArrows(appearanceState, layout),
+		scrollArrowLayouts: layout.scrollBar?.arrows ?? ONE_SCROLL_ARROW_LAYOUT,
+		setScrollArrows,
 		// Same on-when-unset default ClassicyWindow applies when reading it.
 		doubleClickTitleToCollapse: doubleClickTitleToCollapse !== false,
 		toggleDoubleClickTitleToCollapse,

@@ -166,6 +166,20 @@ jobs:
           git add packages/create-classicy/package.json
           git diff --cached --quiet || git commit -m "ci: set create-classicy to $VERSION [skip ci]"
 
+      # The Kaleidoscope converter ships at the root's version too: a package
+      # it writes asks for the core and Platinum at the converter's own minor
+      # version.
+      - name: Sync the Kaleidoscope converter package version
+        if: steps.bump_version.outputs.newTag != '' && hashFiles('packages/kaleidoscope-converter/package.json') != ''
+        run: |
+          set -euo pipefail
+          VERSION="$(node -p 'require("./package.json").version')"
+          npm pkg set version="$VERSION" --prefix packages/kaleidoscope-converter
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git config user.name "github-actions[bot]"
+          git add packages/kaleidoscope-converter/package.json
+          git diff --cached --quiet || git commit -m "ci: set @classicy/kaleidoscope-converter to $VERSION [skip ci]"
+
       # Releases publish with npm trusted publishing (OIDC), never a stored
       # token (story 0156-tx7). Checked here, before the build and the push, so
       # a package whose trusted publisher is missing, mistyped or expired (a new
@@ -201,6 +215,9 @@ jobs:
           fi
           if [ -f packages/create-classicy/package.json ]; then
             DIRS+=(packages/create-classicy)
+          fi
+          if [ -f packages/kaleidoscope-converter/package.json ]; then
+            DIRS+=(packages/kaleidoscope-converter)
           fi
           FAILED=0
           for DIR in "${DIRS[@]}"; do
@@ -369,6 +386,15 @@ jobs:
         env:
           NODE_AUTH_TOKEN: ''
         run: pnpm --filter create-classicy publish --access public --no-git-checks
+
+      # The converter waits for the same reason: a package it writes could not
+      # be installed before the core and Platinum are listed at this version.
+      # Its `prepack` builds it again, and checks what it publishes.
+      - name: Publish the Kaleidoscope converter
+        if: steps.bump_version.outputs.newTag != '' && hashFiles('packages/kaleidoscope-converter/package.json') != ''
+        env:
+          NODE_AUTH_TOKEN: ''
+        run: pnpm --filter @classicy/kaleidoscope-converter publish --access public --no-git-checks
 
       - name: Trigger classicy-web deploy
         if: steps.bump_version.outputs.newTag != ''

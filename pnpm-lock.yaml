@@ -303,6 +303,22 @@ importers:
 
   packages/create-classicy: {}
 
+  packages/kaleidoscope-converter:
+    dependencies:
+      '@khawkins98/scriptoscope':
+        specifier: 0.11.0
+        version: 0.11.0
+      pngjs:
+        specifier: ^7.0.0
+        version: 7.0.0
+    devDependencies:
+      '@classicy/appearance-platinum':
+        specifier: workspace:*
+        version: link:../appearance/platinum
+      '@classicy/classicy':
+        specifier: workspace:*
+        version: link:../..
+
   storybook:
     dependencies:
       '@classicy/appearance-platinum':
@@ -1604,6 +1620,10 @@ packages:
 
   '@jsquash/webp@1.5.0':
     resolution: {integrity: sha512-KggLoj2MnRSfIqTeKe1EmbljTX2vuV7mh79k89PCL1pyqiDULcPM1L47twxXt0hkb68F70bXiL31MxsuoZtKFw==}
+
+  '@khawkins98/scriptoscope@0.11.0':
+    resolution: {integrity: sha512-VPQjfDe57LAlgEmolGU9Eqfqx1OhIpwALL7sPvupvoPVF1fI7xLzooJvsktXJsHnFgHP93YcwDAHoZXRofbAfQ==}
+    engines: {node: '>=20'}
 
   '@lexical/clipboard@0.35.0':
     resolution: {integrity: sha512-ko7xSIIiayvDiqjNDX6fgH9RlcM6r9vrrvJYTcfGVBor5httx16lhIi0QJZ4+RNPvGtTjyFv4bwRmsixRRwImg==}
@@ -7443,6 +7463,8 @@ snapshots:
   '@jsquash/webp@1.5.0':
     dependencies:
       wasm-feature-detect: 1.10.1
+
+  '@khawkins98/scriptoscope@0.11.0': {}
 
   '@lexical/clipboard@0.35.0':
     dependencies:

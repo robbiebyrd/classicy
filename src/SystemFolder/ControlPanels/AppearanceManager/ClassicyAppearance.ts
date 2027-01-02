@@ -1,4 +1,7 @@
-import { CLASSICY_DEFAULT_APPEARANCE_PACKAGE_ID } from "@/Appearance/ClassicyAppearanceDefaults";
+import {
+	CLASSICY_DEFAULT_APPEARANCE_PACKAGE_ID,
+	type ClassicyScrollArrows,
+} from "@/Appearance/ClassicyAppearanceDefaults";
 import type { ClassicyAppearancePackage } from "@/Appearance/ClassicyAppearancePackage";
 import { listClassicyAppearancePackages } from "@/Appearance/ClassicyAppearancePackageRegistry";
 import { CLASSICY_CORE_DEFAULT_THEME } from "@/Appearance/ClassicyCoreTheme";
@@ -85,6 +88,18 @@ export interface ClassicyStoreSystemAppearanceManager
 	 * arrangement). A global preference, not a per-theme setting.
 	 */
 	smartScrolling?: boolean;
+	/**
+	 * The person's scroll arrow layout: one arrow at each end of a scroll bar
+	 * (`"single"`), the pair at one end (`"together"`) or a pair at each end
+	 * (`"double"`). Absent in a state saved before the preference existed,
+	 * when `smartScrolling` decides (`classicyScrollArrowsChoice`), as it does
+	 * where an older version changed it alone; each of the two actions that
+	 * set one keeps the other in step. A package that
+	 * does not draw the choice draws its own first layout
+	 * (`resolveClassicyScrollArrows`). A global preference, not a per-theme
+	 * setting.
+	 */
+	scrollArrows?: ClassicyScrollArrows;
 }
 
 export type ClassicyThemeColorPalette = [

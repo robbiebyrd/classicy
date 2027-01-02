@@ -86,6 +86,40 @@ in every browser (Firefox now shows Platinum's full bars).
   every scroll; WIG Ch.6 "Scroll Arrows" (p.87) asks the application to
   disable that arrow, Windows 98 embosses it, and Platinum and System 7 read
   it not at all (a press there scrolls nothing, as before).
+- Arrow layouts: the person's choice is
+  `System.Manager.Appearance.scrollArrows` (`single`, `together`, `double`),
+  beside the older boolean `smartScrolling`. Each of the two actions
+  (`ClassicyDesktopSetScrollArrows`, `ClassicyDesktopSetSmartScrolling`)
+  writes both fields, so a host that reads the boolean keeps working:
+  `smartScrolling` is `false` for `single` only. The default state has no
+  `scrollArrows`, and neither has a state saved before the preference;
+  `classicyScrollArrowsChoice` (`ClassicyScrollArrows.ts`) then reads the
+  boolean, as it does for a stored name it does not know and where the two
+  fields disagree. A version from before the preference changes the boolean
+  alone (a rollback, or desktop state sync with one), so the boolean is the
+  later answer; it can say no more than `single` or not, so off is `single`
+  and on, beside a stored `single`, is `together`. The rule is applied where
+  the choice is read, not where a state is loaded, so it holds however the
+  state arrives, and nothing is written back: the next choice made puts the
+  fields in step. A host's `defaultState` that names `scrollArrows` alone is
+  no such state: it gets the `smartScrolling` that goes with it as it is
+  applied (`withForkedSeedTheme`), or the default `true` would overrule a
+  seeded `single`. Read the choice with this function, never the field alone.
+  `resolveClassicyScrollArrows(appearance, layout)` gives the layout drawn:
+  the choice when the package's `layout.scrollBar.arrows` lists it, else the
+  list's first, `single` without the key. It never writes the store, so a
+  choice one package lacks is back under the next that has it. `together` and
+  `single` differ in the package's CSS alone, by `classicyDesktopSplitArrows`
+  on the desktop's root, which follows the choice (there while it is
+  `single`) and not the layout drawn. Under `double` the root has
+  `classicyDesktopDoubleArrows`, and each bar renders `scroll-arrow-end-twin`
+  and `scroll-arrow-start-twin` between its arrows and its track. A twin needs no state of its own: a bar holds
+  which direction is pressed (`start`, `end` or the track) and which ends the
+  axis has reached, not which element was pressed, so an arrow and its twin
+  read the same two answers and are `pressed` and `disabled` together. The
+  twins shorten the track, and the other two layouts start it at different
+  places; the bar reads the choice from the store itself, so any change of the
+  layout drawn or of that class has its scroll area measure again.
 - Behavior: arrows scroll `lineStep` and repeat while held, the track pages
   toward the pointer until the thumb reaches it (both through
   `useClassicyPressRepeat`, `LittleArrows/useClassicyPressRepeat.internal.ts`,
@@ -149,3 +183,31 @@ in every browser (Firefox now shows Platinum's full bars).
   pass, so a list still filling is restored; `onScrollSettled` reports the
   offsets 200 ms after the last scroll event when they changed (never the
   offsets put back), and once more on unmount while due.
+- Small bars, only under a package with `layout.scrollBar.small`: a
+  `ClassicyWindow` is small when its `scrollBarSize` says so, or when it is a
+  utility window whose app says nothing; a `ClassicyScrollArea` when it has
+  `smallBars` or when `ClassicySmallScrollBarsContext`
+  (`ClassicyScrollBarSize.internal.ts`) is `true` around it. Each provides its
+  own answer to its contents, so an area inside a small one is small without
+  asking, and none can ask for normal bars there. A window provides its
+  answer afresh, `false` included, modal or not, so a window opened from a
+  small one takes nothing from its context, and its provider is around all it
+  draws, the header and the placard included. The sizes still reach a normal
+  window drawn in the page inside a small one, as a non-modal window among its
+  children is: it and the areas in it have no small class, but they inherit
+  the variables set on the small window's root, so their bars are drawn small,
+  under `scrollBarSize="normal"` too. A modal is portaled to the desktop's
+  root, so a normal one has normal bars. The answer is written as a
+  class (`classicyWindowSmallScrollBars`, `classicyScrollAreaSmall`), and the
+  package sets `--window-scrollbar-size` and `--window-scrollbar-arrow-size`
+  on it: the core adds no variable and no size. The core also narrows a
+  utility window's bars itself, to the window's padding and border
+  (`.classicyWindowUtility`, `ClassicyWindow.scss`), by setting the same two
+  variables on the window's root; a package without the key gets that, or
+  undoes it in its own sheet, as Windows 98 does with `inherit`. A utility
+  window whose app asked for normal bars is marked
+  `classicyWindowFullScrollBars`, and the narrowing rule leaves it out with
+  `:where(:not(.classicyWindowFullScrollBars))`: with nothing set on its root
+  it inherits the theme's normal values from the desktop, so no package has to
+  put them back. The `:where()` keeps the rule at one class, so a host's or a
+  package's own rule still outranks it.

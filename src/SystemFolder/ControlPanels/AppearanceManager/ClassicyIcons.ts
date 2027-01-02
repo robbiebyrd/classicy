@@ -302,6 +302,12 @@ export const ClassicyIcons = {
 			networkDrive: icon("system/drives/network-drive.png"),
 			raid: icon("system/drives/raid.png"),
 			rom: icon("system/drives/rom.png"),
+			// More kinds of drive and disk, added together so that a package or a file
+			// entry can name them. The default package's pictures are Mac OS 8.5's.
+			floppyAppleII: icon("system/drives/floppy-apple-ii.png"),
+			removable: icon("system/drives/removable.png"),
+			diskImage: icon("system/drives/disk-image.png"),
+			pcCard: icon("system/drives/pc-card.png"),
 		},
 		extensions: {
 			appleGuide: icon("system/extensions/apple-guide.png"),
@@ -336,6 +342,20 @@ export const ClassicyIcons = {
 			slideshow: icon("system/files/slideshow.png"),
 			sound: icon("system/files/sound.png"),
 			stationaryBlack: icon("system/files/stationary-black.png"),
+			// More kinds of file, added together so that a package or a file
+			// entry can name them. The default package's pictures are Mac OS 8.5's.
+			deskAccessory: icon("system/files/desk-accessory.png"),
+			moverObject: icon("system/files/mover-object.png"),
+			sharedLibrary: icon("system/files/shared-library.png"),
+			component: icon("system/files/component.png"),
+			controlPanel: icon("system/files/control-panel.png"),
+			fontTrueType: icon("system/files/font-true-type.png"),
+			fontBitmap: icon("system/files/font-bitmap.png"),
+			keyboardLayout: icon("system/files/keyboard-layout.png"),
+			clippingSound: icon("system/files/clipping-sound.png"),
+			clippingText: icon("system/files/clipping-text.png"),
+			clippingPicture: icon("system/files/clipping-picture.png"),
+			clipping: icon("system/files/clipping.png"),
 		},
 		folders: {
 			appleMenuItem: icon("system/folders/apple_menu_item.png"),
@@ -379,6 +399,38 @@ export const ClassicyIcons = {
 			system: icon("system/folders/system.png"),
 			textEncodings: icon("system/folders/text_encodings.png"),
 			utilities: icon("system/folders/utilities.png"),
+			// More kinds of folder and suitcase, added together so that a package
+			// or a file entry can name them. The default package's pictures are
+			// Mac OS 8.5's.
+			private: icon("system/folders/private.png"),
+			owned: icon("system/folders/owned.png"),
+			dropBox: icon("system/folders/drop-box.png"),
+			shared: icon("system/folders/shared.png"),
+			printMonitor: icon("system/folders/print-monitor.png"),
+			recentServers: icon("system/folders/recent-servers.png"),
+			readMe: icon("system/folders/read-me.png"),
+			sounds: icon("system/folders/sounds.png"),
+			scriptingAdditions: icon("system/folders/scripting-additions.png"),
+			internetPlugIns: icon("system/folders/internet-plug-ins.png"),
+			languageSupport: icon("system/folders/language-support.png"),
+			sharedLibraries: icon("system/folders/shared-libraries.png"),
+			printerDrivers: icon("system/folders/printer-drivers.png"),
+			printerDescriptions: icon("system/folders/printer-descriptions.png"),
+			voices: icon("system/folders/voices.png"),
+			controlPanelsDisabled: icon("system/folders/control-panels-disabled.png"),
+			extensionsDisabled: icon("system/folders/extensions-disabled.png"),
+			startupItemsDisabled: icon("system/folders/startup-items-disabled.png"),
+			shutdownItemsDisabled: icon("system/folders/shutdown-items-disabled.png"),
+			systemExtensionsDisabled: icon(
+				"system/folders/system-extensions-disabled.png",
+			),
+			workgroup: icon("system/folders/workgroup.png"),
+			user: icon("system/folders/user.png"),
+			applicationsProtected: icon("system/folders/applications-protected.png"),
+			speakableItems: icon("system/folders/speakable-items.png"),
+			appearance: icon("system/folders/appearance.png"),
+			suitcaseDeskAccessory: icon("system/folders/suitcase-desk-accessory.png"),
+			suitcaseFont: icon("system/folders/suitcase-font.png"),
 		},
 		network: {
 			chooser: icon("system/network/chooser.png"),
@@ -400,6 +452,21 @@ export const ClassicyIcons = {
 			terminal: icon("system/network/terminal.png"),
 			usenet: icon("system/network/usenet.png"),
 			userDirectory: icon("system/network/user-directory.png"),
+			// More network places, servers and internet locations, added together so
+			// that a package or a file entry can name them. The default package's
+			// pictures are Mac OS 8.5's.
+			appleTalkZone: icon("system/network/apple-talk-zone.png"),
+			ftpServer: icon("system/network/ftp-server.png"),
+			afpServer: icon("system/network/afp-server.png"),
+			ipFileServer: icon("system/network/ip-file-server.png"),
+			appleTalk: icon("system/network/apple-talk.png"),
+			locationGeneric: icon("system/network/location-generic.png"),
+			locationNews: icon("system/network/location-news.png"),
+			locationMail: icon("system/network/location-mail.png"),
+			locationFile: icon("system/network/location-file.png"),
+			locationAppleShare: icon("system/network/location-apple-share.png"),
+			locationFtp: icon("system/network/location-ftp.png"),
+			locationHttp: icon("system/network/location-http.png"),
 		},
 		quicktime: {
 			backwardButton: icon("system/quicktime/backward-button.svg"),

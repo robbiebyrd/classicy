@@ -1,6 +1,6 @@
 # Windows
 
-Window order and focus, placement, drags and resizes, the desktop's box, the keyboard's owner, and the zoom rectangles.
+Window order and focus, placement, drags and resizes, the desktop's box, the keyboard's owner, pop-up windows, and the zoom rectangles.
 
 Read this when you touch `ClassicyWindow`, focus succession, window geometry, a drag, or the zoom animation.
 
@@ -227,6 +227,37 @@ Windows stack and refocus by recency (`zOrder` = last open/focus time;
   draws the "?" box under `balloonHelp.contextHelp` "whatsThis"; its
   controls are described for What's This? alone by `useClassicyWhatsThisHelp`
   (`BalloonHelp/useClassicyWhatsThisHelp.internal.ts`).
+- A utility window's title bar runs down its left side where the window asks
+  (`titleBarSide="left"`) and the package draws one
+  (`layout.window.sideTitleBar`, Platinum): `ClassicyWindow` works that out
+  once (`sideBar`) and writes `classicyWindowUtilitySide` on the root. The
+  layout is the window's (`ClassicyWindow.scss`, keyed on that class), not
+  the Application Switcher's, whose horizontal palette only passes the prop.
+  Three measures that count on a bar across the top ask
+  `hasClassicySideTitleBar(el)` first
+  (`Window/ClassicyWindowSideTitleBar.internal.ts`):
+  `classicyWindowSmallestSize` changes its axes' places (its height is the
+  bar's whole column, the same at whatever size it is measured, since only
+  the title area gives way; its width the bar and the grow box beside it),
+  `classicyWindowTitleBarDepth` is 0, and `classicyWindowContentRect`, for
+  a window with no content part drawn, starts right of the bar. They read
+  the class off the element, so a new measure of a drawn window asks the
+  same function, never the prop. The window measures its smallest size
+  again when its bar changes sides. Collapsed, a side-titled window keeps
+  its inline height and drops its width, which squeezes its contents until
+  they wrap at every word and overflow. What is measured then is measured
+  with the window laid out open for the moment (`measuredOpen`): the height
+  of one sized by its contents (a stored height of 0), read in a layout
+  effect and kept (`sideShadedHeight`), and the standard state of a zoom
+  from the collapsed bar. Its scroll bars stay as they were open.
+- A bounding rect is in the viewport's pixels, drawn at the interface's
+  scale; inline sizes, computed styles and an element's `offset`, `client`
+  and `scroll` lengths are in the desktop's own. Code that uses one as the
+  other divides by `classicyActiveUiScale()`, as `classicyWindowContentSize`
+  and `classicyWindowSmallestSize` do; what counts in the viewport
+  (`classicyWindowContentRect`) multiplies. The quotient is often not whole, so
+  a zoom that fits the contents rounds it up: a fraction less wraps the last
+  word or brings scroll bars.
 - The Application menu's Hide <app>, Hide Others and Show All dispatch
   `ClassicyAppHide`, `ClassicyAppHideOthers` and `ClassicyAppShowAll`
   (HIG7 p.127). `apps[id].session` is session state too (kept when the app
@@ -348,6 +379,22 @@ report holds the captures):
   stored places kept (a click stores nothing; a press on a held icon draws
   it where it is held until it moves), so they return when the desktop
   grows back.
+- **A grow-box resize adds an offset to the pointer's distance** from the
+  anchored corner (`computeClassicyWindowResize`'s `fudge`,
+  `Window/ClassicyWindowResize.ts`), and the package's
+  `layout.window.resizeOffset` says which. `"inset"` (none declared) is
+  `--window-resize-inset` on both axes, right for a thin even border;
+  where the frame is thicker, the window's first move takes up the
+  difference and it jumps. `"grab"` is the press's own offset on each axis,
+  the content size less that distance (`computeClassicyWindowGrabOffset`),
+  so a pointer that has not moved gives the size back and the corner then
+  follows it. That size is the one drawn: the minimum, where a resize past
+  it stored a smaller one. The offset is measured once, at the press
+  (`startResizeWindow`), from the pointer as the moves have it: in layout
+  pixels and held to the desktop's box. The key exists for packages whose
+  frame is not a thin even border: one thick on some sides, or different
+  from one window kind to the next. Frame-edge and keyboard sizing use
+  neither offset.
 - **A drag follows `DragWindow`** (`Window/ClassicyWindowDrag.internal.ts`):
   the rule is the pointer's, never the window's. While the pointer is inside
   the bounds (the desktop four pixels in from each edge and from the menu
@@ -356,7 +403,12 @@ report holds the captures):
   30 px `--menu-bar-height` band, which stands in only where no bar is
   drawn) the window goes where it is taken,
   past any edge and under the menu bar; with the pointer outside them it is
-  back where the drag found it, and a release there moves nothing. A real
+  back where the drag found it, and a release there moves nothing. The bottom
+  edge is the exception under `layout.window.popup`: a document window whose
+  app passes `onPopupChange` docks when it is let go in the desktop's last 20
+  pixels, the last four and below included (`docksHere`, asked before the
+  bounds are), and a pop-up window's tab is followed there too ("Pop-up
+  Windows", below). A real
   move with no button down (`isClassicyPressReleaseMissed`: the release was
   never heard, and how Firefox reports a pointer past the viewport) is taken
   as the release, there; a lost pointer stream ends the move where it last
@@ -445,6 +497,106 @@ report holds the captures):
   takes it). With the focus back in a text field, an
   Option chord is typing again, as after a click in it: ⌥Q after switching
   back to SimpleText types into its text and does not quit.
+
+### Pop-up Windows
+
+A pop-up window rests on the desktop's bottom edge behind a tab; what a
+person and an app see is in `docs/AGENT-REFERENCE.md` §4.1, "Pop-up windows".
+The decisions of a drag are pure functions in
+`Window/ClassicyWindowPopup.internal.ts`, measured on Mac OS 8.5; the rest is
+in `ClassicyWindow`.
+
+- **The effective kind.** `classicyWindowKind(windowType, layout)`
+  (`Window/ClassicyWindowKind.ts`) turns the prop into the kind drawn:
+  `"utility"` as asked, `"popup"` only under `layout.window.popup`, else
+  `"document"`. It does not know of modals: `ClassicyWindow` passes it
+  `"document"` in place of a modal's `"popup"`. The component works the kind
+  out once, as `kind`; read that and not the prop. The record holds the
+  effective kind, since the code that reads records (collapse-all, the
+  palettes' rules, the taskbar's buttons) sees neither the prop nor the
+  layout. The window therefore registers again (`ClassicyWindowOpen`) when
+  `kind` differs from the one it last sent (`sentKindRef`), and the reducer writes a valid `windowType` for a window
+  it knows. A closed (not open) window waits until it is next open, because
+  the reducer reopens a window that registers. A record that stops being a
+  `"popup"` keeps its `collapsed`, but where the window is not `collapsable`
+  or `doubleClickTitleToCollapse` is off the reducer clears it: a pop-up
+  window closes whatever those say, and as a document window it could be left
+  with nothing that opens it.
+- **Placed by `bottom`, its stored top kept.** The inline style is
+  `top: auto; bottom: 0`, so the window stays on the edge when the desktop is
+  resized and no code follows the desktop's height. The record's `top` passes
+  through untouched, for the day the kind is a document window's: no gesture
+  of a docked window writes one (`resizeStoredPosition`, `recordPosition`).
+  Only the left is held, open by the window's width and closed by the tab's
+  (`popupLeftHeldByTab`, `classicyPopupHeldLeft`); held by the width, a
+  closed tab slid to the right would be pulled back. The height cap
+  (`popupMaxHeight`) is the desktop less the menu bar and the frame. It
+  leaves the shadow out, which lies under the desktop's edge, and it stays
+  during a resize.
+- **Closed is `collapsed`.** The flag is already saved, announced by an event
+  and drawn as a state class. A second one would repeat all of that and could
+  disagree with it. Collapse-all skips a `"popup"` record because of it: there
+  the flag does not mean a shaded window. A closed pop-up window keeps its
+  `header` in the page, not displayed, for the measurement below.
+- **The click on the tab.** Only a plain button-1 press on the title area
+  sets `tabPressRef`, and only such a press arms a move. A release with no
+  move behind it, on the tab, toggles. A release elsewhere drops the press,
+  and so does Escape where the layout has it cancel a gesture. The toggle
+  takes the tab from under the pointer, so the rest of a double click is kept
+  from the page (`takeClassicyTabDoubleClick`,
+  `Window/ClassicyWindowTabDoubleClick.internal.ts`): the browser's `detail`
+  says which mouse events those are. A press into an iframe is not heard.
+- **The rule that closes it.** An effect on `leftFront` closes an open pop-up
+  window that is not the focused window of the front app. It waits for the
+  record (before the first `ClassicyWindowOpen` lands, the window's state is
+  a stand-in that is open and not focused) and for the end of a move
+  (`ws.dragging` runs it again). It has no list of causes: a dialog, a
+  palette, another app and a restored page all come through the focus.
+- **`endMoveGesture` is where a move ends**, and the one place where it
+  slides, lifts, frees or docks. A pop-up window's move goes to
+  `endPopupMove`, which carries out what `classicyPopupRelease` returns
+  (`toggle`, `slide`, `open`, `closed` or `window`); a document window's that
+  `docksHere` accepts goes to `dockWindow`. Both return the position to store
+  and call `onPopupChange` themselves. While the pointer moves nothing is
+  written to a pop-up window's place in the record: `followPopupDrag` draws
+  the outline or, under the live feedback, `popupMoving`. What the drag
+  counts from (the tab's box, its closed top, its top at the full height) is
+  measured once, at the press; `measurePopupAtFullHeight` draws a closed or
+  lowered window at its full height, reads it and puts it back in one pass.
+  With no point (the pointer stream lost) nothing changes. A window that
+  docks is centered on the pointer first; its tab, whose place on the window
+  is the package's, can be held on the desktop only once it is drawn, so a
+  layout effect does that (`justDockedRef`).
+- **The docked height** a lift leaves is the component's state
+  (`dockedHeight`), not the record's: Mac OS 8.5 forgets it when the window
+  closes, and a saved one would come back with the page. Null is the full
+  height, the record's. It is dropped when the window closes, changes its
+  kind or starts a resize, which begins from the height drawn. The minimum
+  height does not apply to it.
+- **The constants** are in `Window/ClassicyWindowPopup.internal.ts`, each
+  measured by stepping the pointer. The captures, `platinum-85-popup-*.png`,
+  are in `packages/appearance/platinum/resources/screenshots/mac-os-8.5/`:
+
+  | Constant | Pixels | What it is | Captures |
+  | --- | --- | --- | --- |
+  | `CLASSICY_POPUP_DOCK_BAND` | 20 | the band at the desktop's bottom that docks, by the pointer and not the grab | `…-drag-window-459`, `…-drag-window-460` (of 480) |
+  | `CLASSICY_POPUP_SLIDE_START` | 7 | how far across the pointer goes before a closed tab slides | `…-drag-tab-slide` shows the slide |
+  | `CLASSICY_POPUP_LIFT_START` | 6 | how far up or down the pointer goes before a closed tab lifts | `…-drag-tab-lift` shows the lift |
+  | `CLASSICY_POPUP_TAB_OVERHANG` | 2 | how far past the desktop's left edge a tab may lie | none kept |
+
+  The place where a lifted tab comes free is no constant: it is the tab's own
+  at the window's full height (`…-drag-tab-246` and `-245`). The drag's
+  bounds are `DragWindow`'s (above), except that below them the pointer is
+  held at their foot instead of sending the window back. When both
+  tolerances are passed in one movement the tab lifts, which 8.5 could not be
+  seen to decide.
+- **The outline has two parts.** `place(position, size, tab)`
+  (`Window/ClassicyWindowOutline.ts`) draws the body as `drag-outline` and
+  the tab on it as `drag-outline-tab`, a sibling, so a package may mask
+  either. The body carries `--classicy-drag-outline-tab-left` and `-width`,
+  with which a package leaves out the line between the two. The tab's part is
+  made when an outline is first given a tab, so no other window's has it. A
+  tab with no body under it is a `drag-outline` alone.
 
 ### Zoom Rectangles
 

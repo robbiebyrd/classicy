@@ -266,8 +266,10 @@ describe("System 7's assets", () => {
 		// Properties' preview and Find: All Files' animation, which only a
 		// package with the Windows shell draws, Platinum's pressed help
 		// glyph (Mac OS 8.5's darkened icon), which only Platinum's sheet
-		// reads, and the full-screen boot screen, which replaces System 7's
-		// own panel.
+		// reads, the full-screen boot screen, which replaces System 7's own
+		// panel, and the shared, mounted, locked and script badges: no package
+		// draws them yet and the default package registers none, so nothing of
+		// another package can show through.
 		it("registers every ClassicySystemArtKey", () => {
 			expect(ART_KEYS.length).toBeGreaterThan(40);
 			for (const variant of [BASE, BW])
@@ -280,6 +282,10 @@ describe("System 7's assets", () => {
 							key !== "taskbarPreviewShadow" &&
 							key !== "findAnimation" &&
 							key !== "helpButtonPressed" &&
+							key !== "sharedBadge" &&
+							key !== "mountedBadge" &&
+							key !== "lockedBadge" &&
+							key !== "scriptBadge" &&
 							!resolveClassicyAsset("systemArt", key, SYSTEM7, variant),
 					),
 					String(variant),

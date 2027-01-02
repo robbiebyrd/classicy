@@ -28,6 +28,7 @@ import { setClassicyUiScaleReader } from "@/SystemFolder/SystemResources/Desktop
 import { isClassicyPropertiesWindowId } from "@/SystemFolder/SystemResources/File/ClassicyFileProperties";
 import { setClassicyFileSystemClock } from "@/SystemFolder/SystemResources/File/ClassicyFileSystemClock.internal";
 import { classicyLog } from "@/SystemFolder/SystemResources/Log/ClassicyLog";
+import { classicyScrollArrowsChoice } from "@/SystemFolder/SystemResources/ScrollArea/ClassicyScrollArrows";
 import {
 	isClassicySessionWritable,
 	onClassicySessionOwned,
@@ -300,6 +301,39 @@ const themePackageOf = (theme: Pick<ClassicyTheme, "package">): string =>
 	theme.package ?? CLASSICY_DEFAULT_APPEARANCE_PACKAGE_ID;
 
 /**
+ * `seed` with the `smartScrolling` its `scrollArrows` goes with, when it
+ * names the arrows alone: merged as is, `"single"` would stand beside the
+ * default `smartScrolling: true`, which decides where the two disagree
+ * (`classicyScrollArrowsChoice`). A seed that sets both keeps both.
+ */
+const withSeededSmartScrolling = (
+	seed: DeepPartial<ClassicyStore>,
+): DeepPartial<ClassicyStore> => {
+	const appearance = seed.System?.Manager?.Appearance;
+	if (
+		appearance?.scrollArrows === undefined ||
+		appearance.smartScrolling !== undefined
+	) {
+		return seed;
+	}
+	const { scrollArrows } = appearance;
+	return {
+		...seed,
+		System: {
+			...seed.System,
+			Manager: {
+				...seed.System?.Manager,
+				Appearance: {
+					...appearance,
+					smartScrolling:
+						classicyScrollArrowsChoice({ scrollArrows }) !== "single",
+				},
+			},
+		},
+	};
+};
+
+/**
  * `seed` merged over `base` (`mergeClassicyState`), with the active theme
  * forked into its package's Custom slot (`editActiveClassicyTheme`, as the
  * first edit of a built-in forks it) when the seed changed the theme's data
@@ -307,13 +341,14 @@ const themePackageOf = (theme: Pick<ClassicyTheme, "package">): string =>
  * saved as its reference (story 0148-wf3). A seed that leaves the theme as it
  * is, or gives it an id of its own (a host theme, saved whole), is merged as
  * is. A fork is noted in `seededThemeFork`; a seed that names its theme's
- * `package` pins the fork there, so it never follows the drawn package.
+ * `package` pins the fork there, so it never follows the drawn package. A
+ * seed's `scrollArrows` brings its `smartScrolling` (`withSeededSmartScrolling`).
  */
 const withForkedSeedTheme = (
 	base: ClassicyStore,
 	seed: DeepPartial<ClassicyStore>,
 ): ClassicyStore => {
-	const merged = mergeClassicyState(base, seed);
+	const merged = mergeClassicyState(base, withSeededSmartScrolling(seed));
 	const overrides = seed.System?.Manager?.Appearance?.activeTheme;
 	const plain = mergeClassicyState(base, {}).System.Manager.Appearance
 		.activeTheme;

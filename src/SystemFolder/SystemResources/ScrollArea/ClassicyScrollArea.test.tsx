@@ -1992,6 +1992,8 @@ describe("ClassicyScrollArea vocabulary and stylesheet", () => {
 			"scroll-arrow-start",
 			"scroll-track",
 			"scroll-arrow-end",
+			"scroll-arrow-start-twin",
+			"scroll-arrow-end-twin",
 			"scroll-thumb",
 			"scroll-corner",
 			"scroll-drag-outline",

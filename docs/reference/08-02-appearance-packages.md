@@ -48,7 +48,7 @@ registerClassicyAppearancePackage({
 | `foreignThemeDefaults` | Optional id of the built-in (`defaults` or a preset) whose measurements complete another package's theme while this package draws it; absent, `defaults`. System 7 names `system7-color` (§8, "A theme drawn under another package") |
 | `knobs` / `options` | Tunable measurement families (`family → key → { label, min, max, default }`, values under `theme.measurements.<family>`, emitted as `--<family>-<key>`), and the zod schema `classicyKnobsToSchema(knobs)` builds from them |
 | `colorLabels` | Optional: the Colors tab's labels for the core's colors in the package's own words, `Partial<Record<cssVar, string>>` keyed by each `CLASSICY_THEME_COLOR_TARGETS` entry's `cssVar` (another key, or an empty label, is refused); a color without one keeps the core's label (`useColorsTab`'s `colorLabels`, the active theme's package's). Platinum and System 7 declare none; Windows 98 names nine (the audit's 1.2) |
-| `layout` | `{ window.growBoxCorner, window.centering?, window.dragFeedback?, window.finderAlerts?, window.alertPosition?, menuBar.placement, menuBar.idleTimeoutMs?, desktop.iconGridOrigin, menu?, keyboard?, finder?, files?, scrollBar?, patternOrigin?, slider?, fileDialog?, fileBrowser?, fileList?, tree?, balloonHelp?, selection?, contextMenu?, mouse?, input?, dialog?, icon? }`; read with `useClassicyAppearanceLayout()` / `getClassicyAppearanceLayout(packageId?)`, as CSS variables with `classicyLayoutVars(layout)`. See "Layout declarations" below |
+| `layout` | `{ window.growBoxCorner, window.centering?, window.dragFeedback?, window.resizeOffset?, window.finderAlerts?, window.alertPosition?, menuBar.placement, menuBar.idleTimeoutMs?, desktop.iconGridOrigin, menu?, keyboard?, finder?, files?, scrollBar?, patternOrigin?, slider?, fileDialog?, fileBrowser?, fileList?, tree?, balloonHelp?, selection?, contextMenu?, mouse?, input?, dialog?, icon? }`; read with `useClassicyAppearanceLayout()` / `getClassicyAppearanceLayout(packageId?)`, as CSS variables with `classicyLayoutVars(layout)`. See "Layout declarations" below |
 | `assets`, `sounds` | Descriptive: register the package's art with the asset registries under its id (§5) and its sound packs with `registerClassicySoundPack` (§10) |
 | `helpMenu` | `{ aboutTitle? }`: the standard Help menu's first item (Platinum "About Help", HIGOS8 Figure 4-2; System 7 "About Balloon Help…", HIGOS7 Figure 4-88; absent, "About Balloon Help…") |
 | `apps` | `Record<appId, { name?, icon?, description? }>` (`ClassicyAppIdentityOverride`): display overrides per app; read with `useClassicyAppIdentity` / `resolveClassicyAppIdentity`. See "App display overrides" below |
@@ -100,6 +100,14 @@ particular (Part B ruling R10, story 0088-sz9):
   `::after`, in flow after it, is pulled back up over it from the box's
   outer border edge. Platinum paints its dither on `::before` and its glyph
   art on `::after`; set `background-*` on them, not their size;
+- a utility window whose title bar runs down its left side
+  (`classicyWindowUtilitySide` on its root, written only under a layout with
+  `window.sideTitleBar`, §4.1) has its bar laid out as a column, the
+  contents beside it, and keeps its height when collapsed. A package that
+  sets the key draws the bar on that class. A rule of its own that gives
+  every utility window's bar, contents or collapsed window a height beats
+  the base sheet there, so the package sets those heights back to `auto`
+  on the class, as Platinum does;
 - a menu divider (`.classicySeparatorHorizontal` in any menu) stretches
   across the menu and is pulled out over the menu's padding to its full
   inner width; a package sets only its border colors.
@@ -108,6 +116,30 @@ Platinum's `platinum-window-control-box`, `platinum-window-control-box-depressab
 and `platinum-menu-divider` mixins therefore carry no sizes: included on an
 element of your own, they draw the look, and the element's size is yours to
 set.
+
+**Scroll arrow layouts.** A package lists the arrow layouts it draws in
+`scrollBar.arrows` (§8, "Layout declarations"), and its stylesheet draws each
+from two classes the core writes on the desktop's root:
+
+| Class | On the root while | What the package draws |
+|---|---|---|
+| `classicyDesktopSplitArrows` | the person's choice (`classicyScrollArrowsChoice`) is `single`, which is `smartScrolling` `false` | one arrow at each end. The base sheet orders the arrows so; a package that groups them puts its start arrow back at the start (`order: 10`), with the divider an arrow has there |
+| `classicyDesktopDoubleArrows` | the layout drawn is `double`, so only under a package that lists it | a pair at each end: the look of the two twins, `scroll-arrow-end-twin` (ordered 12) and `scroll-arrow-start-twin` (28), and, in a package that groups the arrows, its start arrow back at `order: 10` |
+
+With neither class the package draws its own arrangement: both arrows at one
+end under Platinum, one at each end under a package that leaves the base
+sheet's order alone.
+
+The two classes do not follow the same thing. `classicyDesktopDoubleArrows`
+follows the layout drawn; `classicyDesktopSplitArrows` follows the person's
+choice and is written under every package, whatever it lists. A
+stored choice the package does not list gives the first layout of its list,
+and for `double` neither class is there then. So a package that draws
+`together` with no class lists `together` first, or the Themes tab would name
+a layout that is not on the screen. In the same way, a package that does not
+list `single` draws nothing different under `classicyDesktopSplitArrows`; one
+that lists `double` first may have both classes at once, and its rules for
+`double` must win.
 
 **Glyphs and colors a package supplies.** Some text glyphs are look, so the
 components render an empty span and the package draws the glyph as `::before`
@@ -167,6 +199,34 @@ its root, the Color Picker's crayon tints
 and the color wheel's `--classicy-color-picker-crosshair` (white when unset);
 a package that declares none leaves the crayons unshaded (each tint falls
 back to `transparent`).
+
+**Small scroll bars.** Under a layout with `scrollBar.small: true` (§8,
+"Layout declarations") the core marks what has small bars, and the package
+gives them their size. Without the key none of these classes is written:
+
+| Class | On the root of |
+|---|---|
+| `classicyWindowSmallScrollBars` | a `ClassicyWindow` with small bars: `scrollBarSize="small"`, or a utility window that sets no `scrollBarSize` |
+| `classicyWindowFullScrollBars` | a utility window with `scrollBarSize="normal"`; it keeps the theme's normal bars, so a package has nothing to set on it |
+| `classicyScrollAreaSmall` | a `ClassicyScrollArea` with small bars: `smallBars`, or one inside a small window or a small area |
+
+On the two small classes a package sets `--window-scrollbar-size`, the bar's
+thickness, and `--window-scrollbar-arrow-size`, the unit an arrow glyph may
+be drawn from (a theme emits a quarter of the thickness). Rules that read the
+two variables then draw the small bar, and the core's grow box takes the
+window's thickness. Write the rule for both classes: a small area may be in a
+normal window. Platinum's rule, which also gives the small thumb a grip of
+its own:
+
+```scss
+.classicyWindow.classicyWindowSmallScrollBars,
+.classicyScrollArea.classicyScrollAreaSmall {
+  --window-scrollbar-size: var(--scrollbar-small-size);
+  --window-scrollbar-arrow-size: calc(var(--scrollbar-small-size) / 4);
+  --scrollbar-thumb-grip-width: var(--scrollbar-small-thumb-grip-width);
+  --scrollbar-thumb-grip-height: var(--scrollbar-small-thumb-grip-height);
+}
+```
 
 **The active package.** `System.Manager.Appearance.packageId` (persisted,
 default `CLASSICY_DEFAULT_APPEARANCE_PACKAGE_ID`, `"platinum"`; state saved

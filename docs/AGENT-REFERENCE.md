@@ -22,6 +22,9 @@ the Application Switcher and the control panels; §4.10).
     included) a host imports once at its entry (§8, "Appearance Packages").
   - `create-classicy`: the `npm create classicy` scaffolder for a new app
     (§1).
+  - `@classicy/kaleidoscope-converter`: a command that converts a
+    Kaleidoscope scheme into an Appearance Package. Run it with `npx`; an app
+    installs the package it writes, not the command.
 - License: Unlicense
 - Peer dependencies you must install: `react` (18 or 19) and `react-dom`
   (`@types/react` is an optional peer). `zustand`, `immer`,
@@ -96,6 +99,7 @@ file that holds it, linked to the heading it is under.
 |---|---|---|
 | Cascade layers (overriding Classicy styles) | §1 | [`reference/01-installation-and-setup.md`](reference/01-installation-and-setup.md#cascade-layers-overriding-classicy-styles) |
 | Classicy (the one root tag) | §1 | [`reference/01-installation-and-setup.md`](reference/01-installation-and-setup.md#classicy-the-one-root-tag) |
+| ClassicyAppManagerProvider props (root provider) | §1 | [`reference/01-installation-and-setup.md`](reference/01-installation-and-setup.md#classicyappmanagerprovider-props-root-provider) |
 | Installation & Setup | §1 | [`reference/01-installation-and-setup.md`](reference/01-installation-and-setup.md#1-installation--setup) |
 | One tab at a time | §1 | [`reference/01-installation-and-setup.md`](reference/01-installation-and-setup.md#classicyappmanagerprovider-props-root-provider) |
 | Server rendering (Next.js, Remix, Astro) | §1 | [`reference/01-installation-and-setup.md`](reference/01-installation-and-setup.md#1-installation--setup) |
@@ -110,6 +114,7 @@ file that holds it, linked to the heading it is under.
 | Maximize and restore | §4.1 | [`reference/04-01-windows.md`](reference/04-01-windows.md#zoom-rectangles) |
 | Minimize | §4.1 | [`reference/04-01-windows.md`](reference/04-01-windows.md#zoom-rectangles) |
 | Platinum's window chrome (Mac OS 8.5, else 8.1) | §4.1 | [`reference/04-01-windows.md`](reference/04-01-windows.md#platinums-window-chrome-mac-os-85-else-81) |
+| Pop-up windows | §4.1 | [`reference/04-01-windows.md`](reference/04-01-windows.md#pop-up-windows) |
 | The caption's double-click | §4.1 | [`reference/04-01-windows.md`](reference/04-01-windows.md#zoom-rectangles) |
 | The window pop-up (system) menu | §4.1 | [`reference/04-01-windows.md`](reference/04-01-windows.md#zoom-rectangles) |
 | Zoom rectangles | §4.1 | [`reference/04-01-windows.md`](reference/04-01-windows.md#zoom-rectangles) |
@@ -153,7 +158,9 @@ file that holds it, linked to the heading it is under.
 | Package hooks | §8 | [`reference/08-02-appearance-packages.md`](reference/08-02-appearance-packages.md#package-hooks) |
 | Package knob families | §8 | [`reference/08-07-css-custom-properties.md`](reference/08-07-css-custom-properties.md#css-custom-properties) |
 | Reserved names | §8 | [`reference/08-07-css-custom-properties.md`](reference/08-07-css-custom-properties.md#css-custom-properties) |
+| Scroll arrow layouts | §8 | [`reference/08-02-appearance-packages.md`](reference/08-02-appearance-packages.md#appearance-packages) |
 | Shown paths | §8 | [`reference/08-02-appearance-packages.md`](reference/08-02-appearance-packages.md#shown-paths) |
+| Small scroll bars | §8 | [`reference/08-02-appearance-packages.md`](reference/08-02-appearance-packages.md#appearance-packages) |
 | System 7 | §8 | [`reference/08-02-appearance-packages.md`](reference/08-02-appearance-packages.md#system-7) |
 | The startup disk's name | §8 | [`reference/08-02-appearance-packages.md`](reference/08-02-appearance-packages.md#the-startup-disks-name) |
 | Theme files (save / load) | §8 | [`reference/08-04-theme-files.md`](reference/08-04-theme-files.md#theme-files-save--load) |

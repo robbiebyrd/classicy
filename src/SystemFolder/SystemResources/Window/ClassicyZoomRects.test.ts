@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { setClassicyUiScaleReader } from "@/SystemFolder/SystemResources/Desktop/ClassicyUiScale";
 import {
 	CLASSICY_ZOOM_SOURCE_TTL_MS,
 	type ClassicyZoomRect,
@@ -695,6 +696,95 @@ describe("icons and windows", () => {
 			top: 89,
 			width: 385,
 			height: 165,
+		});
+	});
+
+	it("starts right of a side bar when no content part is drawn", () => {
+		const win = document.createElement("div");
+		win.className =
+			"classicyWindow classicyWindowUtility classicyWindowUtilitySide";
+		const bar = document.createElement("div");
+		bar.className = "classicyWindowTitleBar";
+		win.append(bar);
+		document.body.append(win);
+		vi.spyOn(win, "getBoundingClientRect").mockReturnValue(
+			box(100, 100, 200, 60),
+		);
+		vi.spyOn(bar, "getBoundingClientRect").mockReturnValue(
+			box(101, 101, 10, 58),
+		);
+		Object.defineProperties(win, {
+			clientLeft: { value: 1 },
+			clientTop: { value: 1 },
+			clientWidth: { value: 198 },
+			clientHeight: { value: 58 },
+		});
+		expect(classicyWindowContentRect(win)).toEqual({
+			left: 111,
+			top: 101,
+			width: 188,
+			height: 58,
+		});
+	});
+
+	it("gives the inside at the interface's scale", () => {
+		setClassicyUiScaleReader(() => 1.5);
+		const win = document.createElement("div");
+		win.className =
+			"classicyWindow classicyWindowUtility classicyWindowUtilitySide";
+		const bar = document.createElement("div");
+		bar.className = "classicyWindowTitleBar";
+		win.append(bar);
+		document.body.append(win);
+		vi.spyOn(win, "getBoundingClientRect").mockReturnValue(
+			box(150, 150, 300, 90),
+		);
+		vi.spyOn(bar, "getBoundingClientRect").mockReturnValue(
+			box(151.5, 151.5, 15, 87),
+		);
+		Object.defineProperties(win, {
+			clientLeft: { value: 1 },
+			clientTop: { value: 1 },
+			clientWidth: { value: 198 },
+			clientHeight: { value: 58 },
+		});
+		const side = classicyWindowContentRect(win);
+		win.classList.remove("classicyWindowUtilitySide");
+		vi.spyOn(bar, "getBoundingClientRect").mockReturnValue(
+			box(151.5, 151.5, 297, 15),
+		);
+		const top = classicyWindowContentRect(win);
+		setClassicyUiScaleReader(() => 1);
+		expect(side).toEqual({ left: 166.5, top: 151.5, width: 282, height: 87 });
+		expect(top).toEqual({ left: 151.5, top: 166.5, width: 297, height: 72 });
+	});
+
+	it.each([
+		["is not laid out", box(0, 0, 0, 0)],
+		["reaches the inner right edge", box(101, 101, 198, 58)],
+	])("gives the whole inside when a side bar %s", (_case, barBox) => {
+		const win = document.createElement("div");
+		win.className =
+			"classicyWindow classicyWindowUtility classicyWindowUtilitySide";
+		const bar = document.createElement("div");
+		bar.className = "classicyWindowTitleBar";
+		win.append(bar);
+		document.body.append(win);
+		vi.spyOn(win, "getBoundingClientRect").mockReturnValue(
+			box(100, 100, 200, 60),
+		);
+		vi.spyOn(bar, "getBoundingClientRect").mockReturnValue(barBox);
+		Object.defineProperties(win, {
+			clientLeft: { value: 1 },
+			clientTop: { value: 1 },
+			clientWidth: { value: 198 },
+			clientHeight: { value: 58 },
+		});
+		expect(classicyWindowContentRect(win)).toEqual({
+			left: 101,
+			top: 101,
+			width: 198,
+			height: 58,
 		});
 	});
 });

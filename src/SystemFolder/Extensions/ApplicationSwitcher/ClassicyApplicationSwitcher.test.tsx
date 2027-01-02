@@ -365,6 +365,26 @@ describe("the Application Switcher", () => {
 			).toBeFalsy();
 		});
 
+		it("puts its bar down the side in its horizontal form", () => {
+			setUp();
+			render(<ClassicyApplicationSwitcher />);
+			tearOff();
+			expect(palette()?.classList).not.toContain("classicyWindowUtilitySide");
+			expect(palette()?.classList).not.toContain(
+				"classicyApplicationSwitcherHorizontal",
+			);
+			act(() => {
+				dispatch({
+					type: APPLICATION_SWITCHER_SET_PALETTE,
+					orientation: "horizontal",
+				});
+			});
+			expect(palette()?.classList).toContain("classicyWindowUtilitySide");
+			expect(palette()?.classList).toContain(
+				"classicyApplicationSwitcherHorizontal",
+			);
+		});
+
 		it("dims its buttons while a modal window is open, as 8.5 does under a dialog", () => {
 			setUp();
 			render(<ClassicyApplicationSwitcher />);
@@ -1372,6 +1392,53 @@ describe("the Application Switcher", () => {
 			expect(
 				document.querySelectorAll(".classicyApplicationSwitcherName"),
 			).toHaveLength(0);
+		});
+	});
+
+	describe("under a package without a side title bar", () => {
+		beforeEach(() => {
+			resetClassicyAppearancePackagesForTests();
+			registerClassicyAppearancePackage(platinum);
+			registerClassicyAppearancePackage({
+				id: "test-no-side-bar",
+				name: "No Side Bar",
+				css: "",
+				defaults: {
+					...getTheme("default"),
+					id: "test-no-side-bar-default",
+					package: "test-no-side-bar",
+				},
+				layout: {
+					window: { growBoxCorner: "bottom-right" },
+					menuBar: { placement: "screen" },
+					desktop: { iconGridOrigin: "top-right" },
+				},
+			});
+		});
+
+		afterEach(() => {
+			resetClassicyAppearancePackagesForTests();
+			registerClassicyAppearancePackage(platinum);
+		});
+
+		it("keeps its bar on top under a package without the key", () => {
+			setUp();
+			render(<ClassicyApplicationSwitcher />);
+			tearOff();
+			act(() => {
+				dispatch({
+					type: APPLICATION_SWITCHER_SET_PALETTE,
+					orientation: "horizontal",
+				});
+				dispatch({
+					type: "ClassicyDesktopChangeAppearancePackage",
+					packageId: "test-no-side-bar",
+				});
+			});
+			expect(palette()?.classList).toContain(
+				"classicyApplicationSwitcherHorizontal",
+			);
+			expect(palette()?.classList).not.toContain("classicyWindowUtilitySide");
 		});
 	});
 

@@ -36,6 +36,7 @@ import {
 	hasMouseEvent,
 	hasPath,
 	hasPaths,
+	hasScrollArrows,
 	hasSmartScrolling,
 	hasSortBy,
 	hasThemeColorChange,
@@ -965,6 +966,25 @@ describe("hasSmartScrolling", () => {
 
 	it("returns false when smartScrolling is not a boolean", () => {
 		expect(hasSmartScrolling({ type: "X", smartScrolling: "yes" })).toBe(false);
+	});
+});
+
+// ─── hasScrollArrows ──────────────────────────────────────────────────────────
+
+describe("hasScrollArrows", () => {
+	it("returns true for each of the three layouts", () => {
+		expect(hasScrollArrows({ type: "X", arrows: "single" })).toBe(true);
+		expect(hasScrollArrows({ type: "X", arrows: "together" })).toBe(true);
+		expect(hasScrollArrows({ type: "X", arrows: "double" })).toBe(true);
+	});
+
+	it("returns false when arrows is missing", () => {
+		expect(hasScrollArrows({ type: "X" })).toBe(false);
+	});
+
+	it("returns false when arrows is not one of the three", () => {
+		expect(hasScrollArrows({ type: "X", arrows: "both" })).toBe(false);
+		expect(hasScrollArrows({ type: "X", arrows: 1 })).toBe(false);
 	});
 });
 
