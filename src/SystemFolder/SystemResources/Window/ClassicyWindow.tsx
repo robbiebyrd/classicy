@@ -2396,7 +2396,16 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 			) - tab.left
 		);
 	};
-	// biome-ignore lint/correctness/useExhaustiveDependencies: desktopEpoch and popupWidth are triggers: the desktop's box and the window's width are read when they change
+	// The width a window has rolled up, 0 for one that is open. A package can
+	// draw it narrower than the open window, which is the width `ws` reads in
+	// the render that rolls it up: held by that one, a window that hangs past
+	// the desktop's left edge would be wholly off it.
+	const [collapsedWidth, setCollapsedWidth] = useState(0);
+	const isCollapsed = currentWindow?.collapsed === true;
+	useLayoutEffect(() => {
+		setCollapsedWidth(isCollapsed ? (windowNode?.offsetWidth ?? 0) : 0);
+	}, [isCollapsed, windowNode]);
+	// biome-ignore lint/correctness/useExhaustiveDependencies: desktopEpoch, popupWidth and collapsedWidth are triggers: the desktop's box and the window's width are read when they change
 	const ws = useMemo(() => {
 		const initialWindowState: ClassicyStoreSystemAppWindow = {
 			collapsed: false,
@@ -2501,6 +2510,7 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 		kind,
 		desktopEpoch,
 		popupWidth,
+		collapsedWidth,
 	]);
 
 	// The minimum the window is drawn at: its own (`minimumSize`), and never
@@ -6351,7 +6361,15 @@ export const ClassicyWindow: FunctionalComponent<ClassicyWindowProps> = ({
 					? { top: popupDrawn.top, bottom: "auto" }
 					: { top: "auto", bottom: 0 }
 				: { top: ws.position[1] }),
-			minWidth: shaded && sideBar ? 0 : drawnMinimumSize[0],
+			// A package can roll a window up to something narrower than its
+			// minimum, as an icon with its name: no stylesheet beats an inline
+			// minimum, so a shaded window's is read through a property.
+			minWidth:
+				shaded && sideBar
+					? 0
+					: shaded
+						? `var(--window-collapsed-min-width, ${drawnMinimumSize[0]}px)`
+						: drawnMinimumSize[0],
 			minHeight:
 				(shaded && !sideBar) || popupHeight !== null ? 0 : drawnMinimumSize[1],
 			// The caps keep the window's ink (its frame and drop shadow,

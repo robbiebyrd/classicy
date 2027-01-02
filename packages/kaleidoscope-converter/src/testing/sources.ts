@@ -7,6 +7,7 @@ import {
 	type Rect,
 } from "../pixels.ts";
 import type { SchemeSource } from "../read.ts";
+import { shownLevel } from "../screenColors.ts";
 
 // Copies of a source for the tests. A copy shares the art, the fork and `owned`
 // with its source: Scriptoscope's control compositors, which take `owned`,
@@ -89,6 +90,18 @@ const withEdges = (
 			})),
 		source,
 	);
+
+/**
+ * The Reference scheme with a document window that rolls up to a picture: all of
+ * the template's 171 by 36 pixels, at every size of the window.
+ */
+export const withRolledUpPicture = (source: SchemeSource): SchemeSource =>
+	withEdges(source, ["collapsed-document-window"], {
+		top: [
+			{ at: 0, part: "part-0" },
+			{ at: 171, part: "part-1" },
+		],
+	});
 
 /** A side of these pieces: the code of each, and where it ends. */
 const sideOf = (...pieces: [code: number, at: number][]) => [
@@ -258,3 +271,12 @@ export const REGISTRATION_ICONS: TestIcon[] = [
 		image: flatIcon(32, [40, 40, 160], { x: 0, y: 25, w: 7, h: 7 }),
 	},
 ];
+
+/** A picture in a scheme's colors, as Scriptoscope gives it: lightened. */
+export function asDrawn(image: Image): Image {
+	const drawn = fromPixels(image);
+	drawn.data.forEach((level, i) => {
+		if (i % 4 !== 3) drawn.data[i] = shownLevel(level);
+	});
+	return drawn;
+}

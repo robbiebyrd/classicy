@@ -344,10 +344,11 @@ describe("tryCompose", () => {
 	it("reads a compositor that fails as no drawing", async () => {
 		const pixels = { width: 1, height: 2, data: [1, 2, 3, 255, 5, 6, 7, 255] };
 		const image = await tryCompose(() => pixels);
+		// In the scheme's colors: `fromDrawing`.
 		expect(image).toEqual({
 			width: 1,
 			height: 2,
-			data: new Uint8ClampedArray(pixels.data),
+			data: new Uint8ClampedArray([0, 1, 1, 255, 2, 2, 3, 255]),
 		});
 		expect(await tryCompose(async () => pixels)).toEqual(image);
 		expect(

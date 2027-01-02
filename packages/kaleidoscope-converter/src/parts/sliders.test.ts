@@ -18,13 +18,13 @@ import {
 	dataUri,
 	differingPixels,
 	equalImages,
-	fromPixels,
 	type Image,
 	paste,
 	type Rect,
 } from "../pixels.ts";
 import { readScheme, type SchemeSource } from "../read.ts";
-import { withoutElements } from "../testing/sources.ts";
+import { fromDrawing } from "../screenColors.ts";
+import { asDrawn, withoutElements } from "../testing/sources.ts";
 import { PARTS } from "./index.ts";
 import { convertSliders, SLIDER_ROWS } from "./sliders.ts";
 
@@ -39,7 +39,12 @@ vi.mock("@khawkins98/scriptoscope", async (original) => {
 		...scriptoscope,
 		composeSlider: async (
 			...[theme, options = {}]: Parameters<typeof scriptoscope.composeSlider>
-		) => other.draw?.(options) ?? scriptoscope.composeSlider(theme, options),
+		) => {
+			const drawn = other.draw?.(options);
+			return drawn
+				? asDrawn(drawn)
+				: scriptoscope.composeSlider(theme, options);
+		},
 	};
 });
 afterEach(() => {
@@ -765,7 +770,7 @@ describe("the models of the sliders", () => {
 			const [width, height] =
 				orientation === "horizontal" ? [115, 16] : [16, 115];
 			const drawn = draw("pressed", width, height);
-			expect(drawn && differingPixels(drawn, fromPixels(composed)), part).toBe(
+			expect(drawn && differingPixels(drawn, fromDrawing(composed)), part).toBe(
 				0,
 			);
 			expect(
@@ -783,7 +788,7 @@ describe("the models of the sliders", () => {
 		// The second row of the thumb, from its first column.
 		expect([
 			...lowest.data.slice((115 * 1 + 1) * 4, (115 * 1 + 2) * 4),
-		]).toEqual([39, 37, 30, 255]);
+		]).toEqual([26, 24, 19, 255]);
 		const thumb = cellOf(-10125, 1, "vertical");
 		const top = right.draw("maximum", 16, 115) as Image;
 		const bottom = right.draw("minimum", 16, 115) as Image;

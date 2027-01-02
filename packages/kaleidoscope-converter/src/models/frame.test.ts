@@ -15,6 +15,7 @@ import { FRAME_SIZES, type FrameSamples, sampleWindow } from "../sample.ts";
 import {
 	withAddedWindowType,
 	withBoxPieces,
+	withRolledUpPicture,
 	withSideBoxPieces,
 	withTallSides,
 	withTallSidesUntitled,
@@ -1332,10 +1333,91 @@ describe("fitWindow", () => {
 		expect(model.inactive?.widgets).toEqual([]);
 	});
 
+	it("fits a window that rolls up to a picture of its own", () => {
+		const fit = (from: SchemeSource) =>
+			fitWindow(from, "document-window", "collapsed-document-window");
+		const model = fit(withRolledUpPicture(source));
+		expect(model.checks).toEqual([EXACT, EXACT, EXACT, EXACT]);
+		for (const state of ["active", "inactive"] as const) {
+			const frame = model.collapsed?.[state];
+			expect(frame?.fixed?.at).toEqual({ x: 0, y: 0, w: 171, h: 36 });
+		}
+		expect(model.collapsed?.active.widgets).toMatchObject([
+			{ role: "close", pinned: "start", rect: { x: 49, y: 8 } },
+			{ role: "zoom", pinned: "start", rect: { x: 113, y: 8 } },
+			{ role: "collapse", pinned: "start", rect: { x: 139, y: 8 } },
+		]);
+		// An open window is never one, nor a bar that is as wide as its window.
+		expect(model.active).not.toHaveProperty("fixed");
+		expect(fit(source).collapsed?.active).not.toHaveProperty("fixed");
+	});
+
+	it("rolls a window up to a picture only with a box to open it by", () => {
+		const short = withWindowType(
+			withRolledUpPicture(source),
+			"collapsed-document-window",
+			(type) => ({
+				...type,
+				edges: type.edges && {
+					...type.edges,
+					// The picture ends before the collapse box.
+					top: [
+						{ at: 0, part: "part-0" },
+						{ at: 90, part: "part-1" },
+					],
+				},
+			}),
+		);
+		const { collapsed } = fitWindow(
+			short,
+			"document-window",
+			"collapsed-document-window",
+		);
+		expect(collapsed?.active).not.toHaveProperty("fixed");
+		expect(collapsed?.inactive).not.toHaveProperty("fixed");
+	});
+
+	it("draws bars where a window that lacks a box would be no picture", () => {
+		// The last piece is drawn on a window with no zoom box only, and its
+		// inactive art is clear: that window has two pictures of two sizes.
+		const type = "collapsed-document-window";
+		const pieces = withWindowType(source, type, (record) => ({
+			...record,
+			edges: record.edges && {
+				...record.edges,
+				top: [
+					{ at: 0, part: "part-0" },
+					{ at: 110, part: "part-1" },
+					{ at: 134, part: "part-3" },
+					{ at: 161, part: "part-1" },
+					{ at: 171, part: "part-16" },
+				],
+			},
+		}));
+		const { chrome } = pieces.loaded.manifest.windowTypes[type];
+		const cleared: SchemeSource = {
+			...pieces,
+			asset(path) {
+				const image = pieces.asset(path);
+				if (image && path === chrome.inactive)
+					paste(image, createImage(image.width - 161, image.height), 161, 0);
+				return image;
+			},
+		};
+		const fixedIn = (from: SchemeSource) => {
+			const { collapsed, lacking } = fitWindow(from, "document-window", type);
+			return [collapsed, ...(lacking ?? []).map((each) => each.collapsed)].map(
+				(each) => Boolean(each?.active.fixed),
+			);
+		};
+		expect(new Set(fixedIn(pieces))).toEqual(new Set([true]));
+		expect(new Set(fixedIn(cleared))).toEqual(new Set([false]));
+	});
+
 	it("keeps the color of the title in each state", () => {
 		const { active, inactive } = fitWindow(source, "document-window", null);
-		expect(active?.titleColor).toEqual([39, 37, 30]);
-		expect(inactive?.titleColor).toEqual([96, 92, 81]);
+		expect(active?.titleColor).toEqual([26, 24, 19]);
+		expect(inactive?.titleColor).toEqual([77, 73, 63]);
 		const plain = withWindow("document-window", () => ({
 			titleSamples: undefined,
 		}));

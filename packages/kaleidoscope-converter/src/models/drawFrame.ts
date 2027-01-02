@@ -165,10 +165,16 @@ export function drawFrameState(
 	contentHeight: number,
 	titleWidth: number,
 ): Image {
-	const { insets, titleRect } = state;
+	const { insets, titleRect, fixed } = state;
 	const fullWidth = insets.left + contentWidth + insets.right;
 	const belowContent = insets.top + contentHeight;
 	const frame = createImage(fullWidth, belowContent + insets.bottom);
+	if (fixed) {
+		paste(frame, fixed.image, fixed.at.x, fixed.at.y);
+		const text = createImage(titleRect.w, titleRect.h);
+		paste(frame, text, titleRect.x, titleRect.y);
+		return frame;
+	}
 	const drawUpright = (y: number, length: number) => {
 		if (state.left)
 			drawPieces(frame, layOutSide(state.left, length), true, 0, y);

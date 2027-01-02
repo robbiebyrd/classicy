@@ -110,6 +110,13 @@ export interface Widget {
 	pressed: Image;
 }
 
+/** A frame that is one picture, whatever the window's size and title are. */
+export interface FixedPicture {
+	image: Image;
+	/** Its place in the frame, whose other pixels are all clear. */
+	at: Rect;
+}
+
 /** What it takes to draw a window's frame, in one state, at every size. */
 export interface FrameState {
 	insets: Composition["insets"];
@@ -124,6 +131,11 @@ export interface FrameState {
 	widgets: Widget[];
 	/** The scheme's color for the title's text, where it has one. */
 	titleColor?: readonly [number, number, number];
+	/**
+	 * The whole frame of a window that rolls up to a picture of a size of its
+	 * own, such as an icon with the title under it. It has no sides then.
+	 */
+	fixed?: FixedPicture;
 }
 
 /** A window's frame in each state the scheme has art for. */
@@ -930,6 +942,106 @@ export function asPageDraws(state: FrameState, clipsTop = false): FrameState {
 	};
 }
 
+/** The least box that has all of a picture's pixels that are not clear. */
+function inkOf({ width, height, data }: Image): Rect {
+	let [left, top, right, bottom] = [width, height, 0, 0];
+	for (let y = 0; y < height; y++)
+		for (let x = 0; x < width; x++)
+			if (data[(y * width + x) * 4 + 3] > 0) {
+				left = Math.min(left, x);
+				top = Math.min(top, y);
+				right = Math.max(right, x + 1);
+				bottom = Math.max(bottom, y + 1);
+			}
+	return right > left
+		? { x: left, y: top, w: right - left, h: bottom - top }
+		: { x: 0, y: 0, w: 0, h: 0 };
+}
+
+const sameRect = (a: Rect, b: Rect) =>
+	a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h;
+
+/** What two places have in common; `null` for nothing. */
+export function overlap(a: Rect, b: Rect): Rect | null {
+	const x = Math.max(a.x, b.x);
+	const y = Math.max(a.y, b.y);
+	const w = Math.min(endOf(a, "x"), endOf(b, "x")) - x;
+	const h = Math.min(endOf(a, "y"), endOf(b, "y")) - y;
+	return w > 0 && h > 0 ? { x, y, w, h } : null;
+}
+
+/**
+ * The picture that a rolled up window is at every size, or `null` for one that
+ * is a bar as wide as the window.
+ */
+export function fixedPictureOf(samples: FrameSamples): FixedPicture | null {
+	const { a, collapsed, collapses } = samples;
+	if (!collapsed || collapses === "width") return null;
+	const at = inkOf(a.image);
+	if (at.w === 0) return null;
+	const image = crop(a.image, at);
+	const same = (["b", "wide", "odd"] as const).every((name) => {
+		const other = samples[name];
+		return (
+			sameRect(inkOf(other.image), at) &&
+			sameRect(other.titleRect, a.titleRect) &&
+			equalImages(crop(other.image, at), image)
+		);
+	});
+	return same ? { image, at } : null;
+}
+
+/** The frame of a window that is rolled up to a picture. */
+function fixedFrame(samples: FrameSamples, fixed: FixedPicture): FrameState {
+	const { insets, barHeight, titleRect, widgets } = fitFrameState(samples);
+	return {
+		insets,
+		barHeight,
+		titleRect: overlap(titleRect, fixed.at) ?? { x: 0, y: 0, w: 0, h: 0 },
+		top: { lead: null, trail: null, before: null, after: null, title: null },
+		bottom: null,
+		left: null,
+		right: null,
+		// A box that is not on the picture is not to be seen.
+		widgets: widgets.flatMap((widget): Widget[] => {
+			const { x, y } = widget.rect;
+			const rect = overlap(widget.rect, fixed.at);
+			if (!rect) return [];
+			const inBox = { ...rect, x: rect.x - x, y: rect.y - y };
+			return [
+				{
+					...widget,
+					rect,
+					pinned: "start",
+					pinnedY: "start",
+					pressed: crop(widget.pressed, inBox),
+				},
+			];
+		}),
+		fixed,
+	};
+}
+
+/**
+ * The pictures of a window that is one, in each state there is art for. `null`
+ * where a state is no picture or has another place, and where the collapse box
+ * is not on it: nothing would be there to open the window by. With `pictured`
+ * that is known already: of a window that lacks boxes, from the whole one.
+ */
+export function fixedPictures(
+	active: FrameSamples | null,
+	inactive: FrameSamples | null,
+	pictured?: boolean,
+): Record<WindowStateName, FixedPicture | null> | null {
+	const box = active?.a.widgets.find(({ role }) => role === "collapse");
+	const first = active && fixedPictureOf(active);
+	const second = inactive && fixedPictureOf(inactive);
+	if (!first || pictured === false) return null;
+	if (!pictured && !(box && overlap(box.rect, first.at))) return null;
+	if (inactive && !(second && sameRect(second.at, first.at))) return null;
+	return { active: first, inactive: second };
+}
+
 /** A check that says something no count of pixels does. */
 const note = (reason: string): Check => ({
 	status: "approximate",
@@ -950,14 +1062,31 @@ function fitType(
 	form: string,
 	check: typeof checkFrame,
 	lacks: readonly BoxRole[] = [],
+	pictured?: boolean,
 ): Pick<WindowModel, "builtIn" | "active" | "inactive" | "checks"> {
 	const checks: Check[] = [];
 	const { titleSamples } = source.loaded.manifest.windowTypes[typeName] ?? {};
+	const sampledIn = {
+		active: sampleAnyWindow(source, typeName, "active", collapsed, lacks),
+		inactive: sampleAnyWindow(source, typeName, "inactive", collapsed, lacks),
+	};
+	const samplesIn = (state: WindowStateName) => {
+		const sampled = sampledIn[state];
+		return sampled && "samples" in sampled ? sampled.samples : null;
+	};
+	const pictures = fixedPictures(
+		samplesIn("active"),
+		samplesIn("inactive"),
+		pictured,
+	);
 	const fit = (state: WindowStateName) => {
-		const sampled = sampleAnyWindow(source, typeName, state, collapsed, lacks);
+		const sampled = sampledIn[state];
 		if (!sampled || "builtIn" in sampled) return sampled;
 		const { samples } = sampled;
-		const model = asPageDraws(fitFrameState(samples), typeName === POPUP_TYPE);
+		const picture = pictures?.[state];
+		const model = picture
+			? fixedFrame(samples, picture)
+			: asPageDraws(fitFrameState(samples), typeName === POPUP_TYPE);
 		checks.push(check(model, samples));
 		const titleColor = titleSamples?.[state]?.text?.displayRgb;
 		return titleColor ? { ...model, titleColor } : model;
@@ -1076,11 +1205,12 @@ function fitLacking(
 			.filter(({ status }) => status !== "exact")
 			.map(({ reason }) => reason),
 	);
+	const pictured = Boolean(whole.collapsed?.active.fixed);
 	const found: { check: Check; lacks: BoxRole[] }[] = [];
 	const lacking = choicesOf(boxes).map((lacks): LackingFrames => {
 		const open = fitType(source, typeName, false, "", check, lacks);
 		const shut = shutName
-			? fitType(source, shutName, true, "", check, lacks)
+			? fitType(source, shutName, true, "", check, lacks, pictured)
 			: null;
 		const checks = [
 			...open.checks,
@@ -1120,7 +1250,28 @@ export function fitWindow(
 	collapsedTypeName: string | null,
 	check = checkFrame,
 ): WindowModel {
-	const whole = fitWhole(source, typeName, collapsedTypeName, check);
+	const fitted = fitAll(source, typeName, collapsedTypeName, check);
+	// The rules of a window that lacks a box are laid over the whole one's: all
+	// of them are pictures, or none is.
+	const mixed =
+		fitted.collapsed?.active.fixed &&
+		fitted.lacking?.some(
+			({ collapsed }) => collapsed && !collapsed.active.fixed,
+		);
+	return mixed
+		? fitAll(source, typeName, collapsedTypeName, check, false)
+		: fitted;
+}
+
+/** Fits a window with all its boxes, and for each choice that it can lack. */
+function fitAll(
+	source: SchemeSource,
+	typeName: string,
+	collapsedTypeName: string | null,
+	check: typeof checkFrame,
+	pictured?: boolean,
+): WindowModel {
+	const whole = fitWhole(source, typeName, collapsedTypeName, check, pictured);
 	// A pop-up window never has a box: its one frame is that of none.
 	if (!whole.active || typeName === POPUP_TYPE) return whole;
 	const { lacking, checks } = fitLacking(
@@ -1143,6 +1294,7 @@ function fitWhole(
 	typeName: string,
 	collapsedTypeName: string | null,
 	check: typeof checkFrame,
+	pictured?: boolean,
 ): WindowModel {
 	const open = fitType(source, typeName, false, "", check);
 	const model = { typeName, ...open, collapsed: null };
@@ -1159,6 +1311,8 @@ function fitWhole(
 		true,
 		shutType === typeName ? "" : ", collapsed",
 		check,
+		[],
+		pictured,
 	);
 	return {
 		...model,

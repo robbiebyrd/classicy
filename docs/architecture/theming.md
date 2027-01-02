@@ -59,6 +59,16 @@ In CSS a rule in a later layer beats every normal rule in an earlier one, whatev
 
 The same strength is why sizes need care. One `padding` or `height` in `reset` or `scheme` replaces every such declaration of the core's and Platinum's on that element, in every state. A converted rule therefore sets a size only where the scheme's art decides it (a scroll bar's thickness, a check box, a tab's height), and leaves the rest alone.
 
+#### A converted package's colors
+
+Scriptoscope changes every color it gives, in the art, the color samples and what its compositors draw, by `255 * (level / 255) ** (1.8 / 2.2)`: what a Macintosh's screen showed, for today's. Classicy's own packages keep Mac OS's values, as its screenshots have them, so the converter takes the change back in one module, `src/screenColors.ts`. `read.ts` gives the manifest and the art in the scheme's own colors. A drawing that is made from `source.owned` must go through `fromDrawing`, or `tryCompose`, which calls it. A window's must not: `sample.ts` composes it from art that is corrected already, and twice is too dark. Two of a scheme's levels can become the same one, so a level can be 1 off; the multiples of 17, Mac OS's palette, never are. A rule of Scriptoscope's that goes by how light a color is needs the level it has: `labelColor` (`parts/buttons.ts`) takes `shownLevel`.
+
+Two rules give Platinum's grays the scheme's color, where the scheme has one for dialogs (`grayRules`, `parts/tabsAndLists.ts`): contents with the `backgroundColor` `var(--color-system-03)`, as most control panels have, and the Appearance, Keyboard and Sound control panels'. A group box's title in them has the color too. About This Computer and an assistant's two bands paint several grays beside white, and keep Platinum's.
+
+#### A window that rolls up to a picture
+
+Some schemes roll a window up to a picture of a fixed size, such as a cabinet with the window's name on it, and not to a bar. `fixedPictureOf` (`models/frame.ts`) finds one: the same pixels at every size and title. It is drawn once (`pictureRules`, `emit/frameCss.ts`), without its clear margins, and only where the collapse box is on it. The window gives up its width with `max-width`, and its inline minimum through `--window-collapsed-min-width`, which the core reads for a collapsed window and no package of Classicy's sets. The core measures the width again once the window is rolled up, so one that hangs past the desktop's edge is held on it.
+
 #### A converted package's optional parts
 
 Five parts are drawn where an app or the person asks for them, and small bars in every utility window too unless its app asks for normal ones: the pop-up window, the utility window titled down its left side, small scroll bars, a pair of arrows at each end of a bar, and the zoom box of a window that zooms one way. The converter's [README](../../packages/kaleidoscope-converter/README.md#five-parts-a-window-can-ask-for) says what each needs from the scheme. How they reach the package:

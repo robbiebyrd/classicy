@@ -12,8 +12,9 @@ import {
 } from "../vendor/stuffit-wasm/index.mjs";
 import { decodeBinHex } from "./binHex.ts";
 import { plainFork } from "./fork.ts";
-import { fromPixels, type Image, MAX_IMAGE_PIXELS } from "./pixels.ts";
+import { type Image, MAX_IMAGE_PIXELS } from "./pixels.ts";
 import { notAScheme, SchemeReadError } from "./schemeReadError.ts";
+import { fromDrawing, schemeColors } from "./screenColors.ts";
 
 export {
 	SchemeReadError,
@@ -42,9 +43,9 @@ export interface SchemeSource {
 	sha256: string;
 	/** The scheme's resource fork, in the plain form `plainFork` gives. */
 	fork: Uint8Array;
-	/** The manifest and the art. */
+	/** The manifest, in the scheme's own colors, and the art as it was decoded. */
 	loaded: LoadedScheme;
-	/** What Scriptoscope's compositors take. */
+	/** What Scriptoscope's compositors take: `fromDrawing` reads a drawing. */
 	owned: OwnedTheme;
 	/** A copy of the picture at a path of the manifest. */
 	asset(path: string): Image | null;
@@ -186,6 +187,7 @@ export async function readScheme(
 	const loaded = (await load(() =>
 		loadKaleidoscopeScheme(fork, { encodeAssets: false }),
 	)) as LoadedScheme;
+	loaded.manifest = schemeColors(loaded.manifest);
 	const { manifest } = loaded;
 	// The loader reads any resource fork, and leaves an empty list out of the
 	// manifest although its declarations always have it.
@@ -206,7 +208,7 @@ export async function readScheme(
 	const asset = (path: string): Image | null => {
 		const found = assets.get(path);
 		return found
-			? fromPixels({
+			? fromDrawing({
 					width: found.width,
 					height: found.height,
 					data: found.rgba,

@@ -168,6 +168,7 @@ function withoutBoxes(type: WindowType, lacks: readonly BoxRole[]): WindowType {
 	};
 }
 
+// The art that the chrome is drawn from has the scheme's own colors already.
 const toComposition = (chrome: ComposedChrome): Composition => ({
 	image: fromPixels(chrome.buffer),
 	insets: chrome.frame,

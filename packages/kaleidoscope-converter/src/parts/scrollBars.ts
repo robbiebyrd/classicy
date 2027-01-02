@@ -7,7 +7,7 @@ import {
 	rule,
 	spriteDeclarations,
 } from "../emit/controlCss.ts";
-import { ArtStore, mergeRules } from "../emit/sheet.ts";
+import { ArtStore, mergeRules, type Rules } from "../emit/sheet.ts";
 import { drawFill, fillLayer, fillOf, layOver } from "../models/fills.ts";
 import {
 	type Arrows,
@@ -1482,6 +1482,18 @@ function convertDouble(
 	};
 }
 
+const CORNER = ".classicyScrollAreaCorner";
+const CORNERS = [CORNER, `${CORNER}.inactive`].join(", ");
+
+/**
+ * The corner where two bars meet, in the color of the window around it: no
+ * scheme has art for it. A grow box smaller than the corner shows its edge.
+ */
+const cornerRules = (scope: string): Rules => ({
+	reset: rule(scope, CORNERS, [...KEEP_BOX]),
+	scheme: rule(scope, CORNERS, ["background-color: var(--color-window-frame)"]),
+});
+
 /**
  * The scheme's scroll bars, with one arrow or a pair at each end and a thumb of
  * a fixed length, and its small ones. One that fails does not stop the others.
@@ -1534,7 +1546,10 @@ export const convertScrollBars: ConvertPart = async (source, scope, art) => {
 
 	const converted = [...bars, smallPart, doublePart];
 	return {
-		rules: mergeRules(converted.map(({ rules }) => rules)),
+		rules: mergeRules([
+			...converted.map(({ rules }) => rules),
+			...(normal.length > 0 ? [cornerRules(scope)] : []),
+		]),
 		reports: converted.flatMap(({ reports }, i) => [
 			...reports,
 			...unusedReports(source, SCROLL_BAR_ROWS[i]),

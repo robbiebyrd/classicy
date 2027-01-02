@@ -207,6 +207,69 @@ describe("frameRules on a document window", () => {
 		expect(active().widgets).toHaveLength(3);
 	});
 
+	it("draws a window that is rolled up to a picture once, as wide as that", () => {
+		const { collapsed } = model;
+		if (!collapsed) throw new Error("no model");
+		const image = createImage(60, 79);
+		image.data.fill(255);
+		const picture = (state: FrameState): FrameState => ({
+			...state,
+			titleRect: { x: 51, y: 59, w: 57, h: 17 },
+			widgets: state.widgets
+				.filter(({ role }) => role === "collapse")
+				.map((widget) => ({
+					...widget,
+					pinned: "start",
+					rect: { x: 49, y: 5, w: 55, h: 50 },
+				})),
+			fixed: { image, at: { x: 49, y: 0, w: 60, h: 79 } },
+		});
+		const { scheme } = frameRules(
+			{
+				...model,
+				collapsed: {
+					active: picture(collapsed.active),
+					inactive: collapsed.inactive && picture(collapsed.inactive),
+				},
+			},
+			SCOPE,
+			DOCUMENT,
+			new ArtStore(),
+		);
+		const read = reader(scheme, DOCUMENT);
+		for (const state of [".collapsed", ".collapsed.inactive"]) {
+			expect(read(state)).toMatchObject({
+				height: ["79px"],
+				"--window-collapsed-height": ["79px"],
+				"--window-collapsed-min-width": ["0px"],
+				"max-width": ["60px"],
+				padding: ["0"],
+			});
+			expect(read(`${state}${BAR}`)).toMatchObject({
+				width: ["60px"],
+				margin: ["0"],
+				background: [`url("${dataUri(image)}") 0 0 no-repeat`],
+			});
+			expect(read(`${state}${TEXT}`)).toMatchObject({
+				top: ["59px"],
+				left: ["2px"],
+				width: ["57px"],
+				background: ["none"],
+			});
+		}
+		// All of the picture drags the window, under the boxes that are on it.
+		expect(read(`.collapsed${BAR} .classicyWindowTitle`)).toMatchObject({
+			width: ["60px"],
+			height: ["79px"],
+		});
+		expect(read(`.collapsed${control("collapse")}`)).toMatchObject({
+			left: ["0px"],
+			top: ["5px"],
+			width: ["55px"],
+		});
+		expect(read(`.collapsed${control("close")}`)?.display).toEqual(["none"]);
+	});
+
 	it("puts the control boxes over the title and the core's frame edges", () => {
 		// A scheme can have a box inside the title's own run, and the title comes
 		// later in the bar. The core's edges are at 5.
@@ -806,8 +869,8 @@ describe("frameRules on a document window", () => {
 	});
 
 	it("draws the title in the scheme's own color", () => {
-		expect(rule(TEXT)?.color).toEqual(["rgb(39, 37, 30)"]);
-		expect(rule(`.inactive${TEXT}`)?.color).toEqual(["rgb(96, 92, 81)"]);
+		expect(rule(TEXT)?.color).toEqual(["rgb(26, 24, 19)"]);
+		expect(rule(`.inactive${TEXT}`)?.color).toEqual(["rgb(77, 73, 63)"]);
 		const plain = {
 			...model,
 			active: { ...active(), titleColor: undefined },
