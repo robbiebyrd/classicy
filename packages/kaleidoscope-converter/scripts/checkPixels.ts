@@ -1159,15 +1159,27 @@ async function checkGestures(
 			const shut = await windowAtRest(page);
 			const frame = windowSamples(source, row, "collapsed") ?? samples;
 			const { insets } = frame.a;
-			const height = insets.top + insets.bottom;
+			const picture = pictureIn(source, row, frame);
+			const height = picture?.at.h ?? insets.top + insets.bottom;
 			// A scheme can give a window that is rolled up other sides.
 			const sidesOf = ({ a }: FrameSamples) => a.insets.left + a.insets.right;
-			const width = grown.w - sidesOf(samples) + sidesOf(frame);
+			const width =
+				picture?.at.w ?? grown.w - sidesOf(samples) + sidesOf(frame);
 			hold(
 				"the collapse box",
 				shut.h === height && shut.w === width,
 				`${text(shut)}; the frame is ${width}x${height}`,
 			);
+			// A picture need not have the close box on it: the window is opened.
+			if (picture) {
+				await press("collapse");
+				const open = await windowAtRest(page);
+				hold(
+					"the collapse box of the picture",
+					text(open) === text(grown),
+					`${text(shut)}, then ${text(open)}`,
+				);
+			}
 		}
 
 		if (!has("close")) return wrong;
