@@ -6,7 +6,7 @@ status: pending
 priority: "3"
 effort: XL
 created: "2027-01-02T04:17:29.472Z"
-updated: "2027-01-02T04:31:07.507Z"
+updated: "2027-01-02T19:54:06.542Z"
 tags:
   - appearance-package
   - os2
@@ -55,6 +55,7 @@ links:
 - **The files come from the Internet Archive's English evaluation disc of Warp 4 ([`IBMOS2Warp49.023EvalEnglish`](https://archive.org/details/IBMOS2Warp49.023EvalEnglish)), which also runs in the emulator for reference captures.** — Robbie, 2027-01-02. The Windows 98 art was read from an Internet Archive disc too.
 - **WarpCenter is the core's existing taskbar with new optional keys, not a second bar component.** — Assumed: `ClassicyTaskbar` already has docking, the reserved band, the status area, the clock and keyboard focus. A second component would repeat all of it.
 - **Every open window is reached through a new core Window List, behind a layout flag.** — It is how Warp finds hidden windows, and no existing part does it. WarpCenter shows no button for each window.
+- **Every new core component is styled in every Appearance Package: Platinum, System 7, Windows 98 and OS/2 Warp.** — Robbie, 2027-01-02. Here that is the Window List. Only Warp turns it on by itself, but it is exported, so a host can show it under any package.
 - **Minimizing keeps its present meaning: the window is hidden and its state is kept.** — Warp's default was to hide too ([Toasty Tech](https://toastytech.com/guis/os24.html)). The Minimized Window Viewer is an option of Warp's that is left out.
 - **The Trash is shown as the Shredder, but still keeps files until it is emptied.** — Assumed: Warp's Shredder deleted at once. Losing a visitor's files because they changed the theme would be wrong.
 - **Mouse button 1 still drags icons.** — Assumed: Warp used button 2, but on the web that button is expected to open a menu, and the chosen shell did not include it.
@@ -100,6 +101,17 @@ A new `ClassicyWindowList`, mounted by `ClassicyDesktop` only under the flag. It
 - **Used by** the arrow keys and typing a title; Enter or a double-click goes to the window and closes the list; Escape closes it.
 - **Kept out of** its own list, the saved state and the analytics page titles.
 
+`ClassicyWindowList` is public: a host passes `open` and `onClose` and can show it under any package, with or without the flag. Each package therefore draws it:
+
+| Package | How the list is drawn |
+|---|---|
+| Platinum | its list box and its highlight color, in its own window frame |
+| System 7 | its flat list with the inverted selection, in black and white and in color |
+| Windows 98 | its sunken list and Selected Items color, in every color scheme; also the bar's Window List button, since this package draws the taskbar |
+| OS/2 Warp 4 | from the captures |
+
+Mac OS 8, System 7 and Windows 98 had no such window, so there is nothing to measure. Each package reuses the knobs and colors of its own list box. Platinum and System 7 draw no taskbar, so the bar's button does not appear there. Packages made by the Kaleidoscope converter inherit Platinum's rules, and the plan checks that the list reaches them.
+
 The schema's rule that minimizing needs a taskbar becomes: minimizing needs a taskbar, as today, and either its window buttons or a Window List. `windowButtons: false` without a Window List is refused, since a minimized window would be lost.
 
 ### Window frames and controls
@@ -138,7 +150,8 @@ An invalid layout is refused when the package registers, with a `ClassicyAppeara
 - **Unit tests** for each new layout key, present and absent, and for the schema's new rule.
 - **Window List tests**: order, hidden windows, keyboard use, both mouse buttons, a window closing while the list is open, and a modal dialog.
 - **Package tests** like Windows 98's: registration, full key coverage, source imports, inventory, published files and styles without literal colors or pixels.
-- **Unchanged packages**: the visual parity check must show no changed pixel for Platinum, System 7 and Windows 98.
+- **Unchanged packages**: the visual parity check must show no changed pixel in any existing story of Platinum, System 7 and Windows 98. Their new Window List stories are additions.
+- **Every package styles the Window List**: a repository test reads each package's compiled stylesheet and fails when one lacks a rule for a part of the list. Each package also has a story with the list at rest, with a selection, with grouped windows and empty.
 - **Visual check**: a Storybook story for each control and a desktop scene, beside captures of Warp 4 from an emulator at the same size. Window frames, menus and controls are compared by pixel; text by eye, since an outline font cannot match a bitmap one exactly.
 - **CI's five checks** before each push.
 
@@ -147,6 +160,7 @@ An invalid layout is refused when the package registers, with a `ClassicyAppeara
 **In scope:**
 
 - The Warp 4 look for every control and bundled app that the other packages draw.
+- The Window List's look in Platinum, System 7 and Windows 98.
 - WarpCenter as a taskbar arrangement, the Window List, and minimized windows that return from it.
 - Warp 4's icons, pointers, sounds, desktop bitmap and names, with an inventory.
 - Tests, Storybook stories, documentation and release steps for the new package.
