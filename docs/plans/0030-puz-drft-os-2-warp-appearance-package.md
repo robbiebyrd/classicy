@@ -6,7 +6,7 @@ status: pending
 priority: "3"
 effort: XL
 created: "2027-01-02T04:17:29.472Z"
-updated: "2027-01-02T04:25:15.638Z"
+updated: "2027-01-02T04:26:32.986Z"
 tags:
   - appearance-package
   - os2
@@ -48,16 +48,19 @@ links:
 ## Decisions
 
 - **The model is OS/2 Warp 4, September 1996.** — Robbie, 2027-01-02. Its WarpCenter bar is close to the taskbar Classicy has, and a Warp 3 theme can be added later.
+- **The package copies Warp 4's look and its main shell: the WarpCenter bar along the top, the Window List, and minimized windows that return from that list.** — Robbie, 2027-01-02. These are the parts people recognize Warp by.
+- **Each new behavior is an optional layout flag in the core; absent, it keeps today's behavior.** — The repository's hard rule, so Platinum, System 7 and Windows 98 do not change.
+- **The interface font is Workplace Sans, Alex Taylor's outline recreation of WarpSans, at 11 px.** — Assumed: its [2009 release notes](https://www.os2world.com/cms/index.php/past-news/84-news/80-software/16921-) put it under the SIL Open Font License, so it can ship with its notice. The license text and the match with WarpSans are checked before it is added.
 
 ### Rejected alternatives
 
+- **The look alone.** — Robbie chose the shell too. It would put Warp's colors on a desktop that works like Windows 98.
+- **The full Workplace Shell (settings notebooks, tear-off templates, work areas).** — Robbie chose the main shell. These change how files and apps work.
 - **Warp 3 as the model.** — Robbie chose Warp 4. Its LaunchPad resembles no existing part of Classicy.
 - **Both releases as two themes of one package.** — Robbie chose Warp 4. A theme can not change a package's layout, so one release would have the wrong launcher.
 
 ## Open Questions
 
-- [ ] Depth: the look alone, or the Workplace Shell's behavior too (WarpCenter, Window List, minimized windows, mouse button 2)? — Robbie
 - [ ] Art: may the package carry IBM's own icons, cursors, sounds and bitmaps, as the Windows 98 package carries Microsoft's, or is everything redrawn? — Robbie
-- [ ] Font: how is WarpSans supplied?
 - [ ] Base: does the work start from main, or wait for pull request 423?
 - [ ] Testing: which captures are the reference, and who can run Warp to make them?
